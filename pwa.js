@@ -2,6 +2,38 @@
 (function () {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* 새 버전 알림: 배포 때 index.html에 찍힌 버전과 서버의 version.json을 비교해, 다르면 ‘업데이트’ 버튼을 띄워요.
+     누르면 버전을 붙인 주소로 다시 열어 브라우저·CDN에 남은 예전 파일 대신 새 파일을 받아요. */
+  const mine = (document.querySelector('meta[name=app-version]') || {}).content || 'dev';
+  if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+  let shown = false, last = 0;
+  async function check() {
+    if (mine === 'dev' || shown || !navigator.onLine || Date.now() - last < 60000) return;
+    last = Date.now();
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const v = (await r.json()).v;
+      if (v && v !== mine) show(v);
+    } catch (e) { /* 오프라인 등: 다음에 다시 */ }
+  }
+  function show(v) {
+    shown = true;
+    const d = document.createElement('div');
+    d.className = 'upd'; d.setAttribute('role', 'status');
+    d.innerHTML = '<span>새 버전이 나왔어요</span><button class="btn lime sm" type="button">업데이트</button>';
+    const b = d.querySelector('button');
+    b.addEventListener('click', async () => {
+      b.disabled = true; b.textContent = '여는 중…';
+      try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* 그대로 다시 열기 */ }
+      location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+    });
+    document.body.appendChild(d);
+  }
+  setTimeout(check, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  addEventListener('online', check);
+  setInterval(() => { if (document.visibilityState === 'visible') check(); }, 30 * 60000);
   const HK = 'yogastudy.pwahide';
   let prompt = null;
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

@@ -339,6 +339,14 @@ details.more summary { cursor: pointer; font-size: 14.5px; color: var(--ink2); m
 }
 .toast.show { opacity: 1 }
 @media (min-width: 861px) { .toast { bottom: 28px } }
+/* 새 버전 알림 (웹 배포판) */
+.upd {
+  position: fixed; left: 50%; translate: -50% 0; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 150;
+  display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; padding: 8px 8px 8px 16px;
+  border-radius: 14px; font-size: 14.5px; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); white-space: nowrap
+}
+.upd .btn { min-height: 38px }
+@media (min-width: 861px) { .upd { bottom: 24px } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
 
 /* 명상 가이드 */
@@ -417,7 +425,7 @@ details.why .src1 { margin-bottom: 4px }
 .srch { margin: 20px 0 10px; font-size: 15px }
 .srch:first-child { margin-top: 0 }
 
-/* 8주 과정 */
+/* 48주 과정 */
 .cintro, .cnow { padding: 20px; display: grid; gap: 10px }
 .cintro h2, .cnow h2 { font-size: 21px }
 .cintro p, .cnow p { margin: 0; line-height: 1.7 }
@@ -455,7 +463,23 @@ details.why .src1 { margin-bottom: 4px }
 .plans { display: flex; flex-wrap: wrap; gap: 6px }
 .refl { background: var(--bg); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px }
 .refl p { white-space: pre-wrap }
-@media (max-width: 430px) { .plist { grid-template-columns: 1fr } .cintro, .cnow { padding: 16px } }
+.phs { display: grid; gap: 10px }
+.phase { border: 1px solid var(--line); border-radius: var(--r); background: rgba(255, 255, 255, .55) }
+.phase > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 62px }
+.phase > summary::-webkit-details-marker { display: none }
+.phase .pn { font-weight: 700; font-size: 12.5px; background: var(--lime); border-radius: 8px; padding: 3px 9px; white-space: nowrap }
+.phase .wt { display: grid; gap: 1px; flex: 1 }
+.phase .wt b { font-size: 16px }
+.phase .wt small { font-size: 12.5px; color: var(--mute) }
+.phase .pd { margin: 0 16px 12px; line-height: 1.7; font-size: 14.5px; color: var(--ink2) }
+.phase .wks { padding: 0 10px 10px }
+.clife { background: #f2f9df; border-radius: 10px; padding: 10px 12px; font-size: 14px }
+.csafe { background: #fbf0ec; border-left: 3px solid var(--warn); border-radius: 0 10px 10px 0; padding: 8px 12px; font-size: 14px }
+.clife b, .csafe b { margin-right: 6px }
+.plist.long { padding-top: 4px }
+.gfam { display: flex; margin-bottom: 10px }
+.gfam small { font-size: 11.5px; color: var(--mute); font-weight: 400 }
+@media (max-width: 430px) { .plist { grid-template-columns: 1fr } .cintro, .cnow { padding: 16px } .phase .wks { padding: 0 6px 6px } .phase > summary { padding: 12px 14px } }
 
 /* 폰 설치 안내 (웹 배포판) */
 .pwahint { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: -6px 0 18px }

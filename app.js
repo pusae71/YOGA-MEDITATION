@@ -125,7 +125,7 @@
   }
 
   /* ---------- 화면 상태 ---------- */
-  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', hl: null };
+  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', gfam: null, hl: null };
   const L = []; // 열린 시트들
   /* QR에 넣을 주소: 웹사이트로 올렸으면 그 주소, 아니면 Claude의 앱 주소 */
   const APPURL = window.CLOUD ? location.origin + location.pathname : 'https://claude.ai/artifact/CuZRAfvcEhUCT3MXEz1jwM';
@@ -351,7 +351,7 @@
       body = `<div class="sect" style="margin-top:8px"><div class="sh"><h2>책 ${bs.length}권</h2></div>${bs.length ? shelfHTML(bs) : '<p class="empty">맞는 책이 없어요.</p>'}</div>
         <div class="sect"><div class="sh"><h2>메모 ${ns.length}개</h2></div><div class="list">${ns.map(n => nCard(n, true)).join('') || '<p class="empty">맞는 메모가 없어요.</p>'}</div></div>`;
     } else body = S.books.length ? shelfHTML([...S.books].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))) : `<p class="empty">아직 서가가 비어 있어요. ‘책 기록하기’를 눌러 책 제목을 적으면 바로 서가에 올라가요. 저자, 번역자, 판본, 읽은 기간은 나중에 채워도 돼요.</p>`;
-    return `<div class="head"><div><h1>독서 노트</h1><p>책을 누르면 그 책에 남긴 메모가 날짜순으로 보여요.</p></div><button class="btn pri" data-act="open" data-t="bookpick">${IC.plus}책 기록하기</button></div>
+    return `<div class="head"><div><h1>독서 노트</h1><p>책을 누르면 그 책에 남긴 메모가 날짜순으로 보여요.</p></div><button class="btn lime" data-act="open" data-t="bookpick">${IC.plus}책 기록하기</button></div>
       <div class="tools"><label class="search"><span class="sr">책과 메모 검색</span>${IC.search}<input type="search" id="bq" value="${esc(U.bq)}" placeholder="책 제목, 저자, 메모 내용으로 찾기" autocomplete="off"></label></div>
       <div id="bres">${body}</div>`;
   }
@@ -388,7 +388,7 @@
         <div class="row" style="margin-top:14px"><button class="btn" data-act="learnlink">${IC.book}내 독서 노트와 연결</button><span class="small mute">책에서 읽은 내용을 더 적고 싶을 때 내 서가의 판본을 골라 메모를 남겨요.</span></div>
       </section>
       <section class="msec"><h2>명상의 네 갈래</h2>
-        <p class="hint">Lutz 외(2008)가 나눈 집중 명상과 열린 알아차림 명상에, 호흡 조절과 자애를 더해 앱이 묶은 분류예요. 이름을 누르면 그 가이드로 가요.</p>
+        <p class="hint">Lutz 외(2008)가 나눈 집중 명상과 열린 알아차림 명상에, 호흡 조절과 마음 가꾸기(자애·연민)를 더해 앱이 묶은 분류예요. 이름을 누르면 그 가이드로 가요.</p>
         <div class="concepts">${FAMILIES.map(([k, en, t, ids]) => `<div class="card cc"><span class="sk">${en}</span><h3>${k}</h3><p>${t}</p><div class="row">${ids.map(id => `<button class="chip" data-act="gopick" data-v="${id}">${esc(byId(id).name)}</button>`).join('')}</div></div>`).join('')}</div>
         <p class="src1">출처 ${refA('lutz')}</p>
       </section>
@@ -404,103 +404,131 @@
           <p class="src1">2020년 리뷰 원문 ${refA('far')}</p></div>
       </section>`;
   }
-  /* 8주 과정: 진행 상태는 S.pn._course, 주간 돌아보기는 S.pn._cw{회차}_{주} (백업·동기화에 함께 들어감) */
+  /* 48주 과정: 진행 상태는 S.pn._course, 주간 돌아보기는 S.pn._cw{회차}_{주} (백업·동기화에 함께 들어감)
+     v: 48주 과정에서 저장한 상태. v 없이 마친 상태는 예전 8주 과정(지금의 1단계)을 마친 것 */
   function course() { try { const o = JSON.parse((S.pn._course && S.pn._course.t) || 'null'); return o && o.week && o.hist ? o : null; } catch (e) { return null; } }
-  function setCourse(o) { S.pn._course = { t: o ? JSON.stringify(o) : '', u: Date.now() }; saveLocal(); push('p__course'); }
+  function setCourse(o) { if (o) o.v = 48; S.pn._course = { t: o ? JSON.stringify(o) : '', u: Date.now() }; saveLocal(); push('p__course'); }
+  const NW = () => MED.COURSE.weeks.length;
   const CWK = n => MED.COURSE.weeks[n - 1];
+  const PH = n => MED.COURSE.phases.find(p => n >= p.from && n <= p.to) || MED.COURSE.phases[0];
+  const old8 = c => !!(c && c.done && !c.v);
   // 기록이 n주차에 속하는지: 그 주 시작 이후, 다음 주 시작 전 (같은 날이면 기록한 시각으로 가름)
   const afterMark = (r, m) => !!m && (r.date > m.d || (r.date === m.d && (r.createdAt || 0) >= m.ts));
-  const nextMark = (c, n) => { for (let k = n + 1; k <= 8; k++) if (c.hist[k]) return c.hist[k]; return c.done || null; };
+  const nextMark = (c, n) => { for (let k = n + 1; k <= NW(); k++) if (c.hist[k]) return c.hist[k]; return c.done || null; };
   const inWeek = (c, n, r) => afterMark(r, c.hist[n]) && !afterMark(r, nextMark(c, n));
   function weekStat(c, n) {
     const rs = S.med.filter(r => inWeek(c, n, r));
     return { n: rs.length, sec: rs.reduce((a, r) => a + (+r.sec || 0), 0), types: new Set(rs.map(r => r.type)) };
   }
   const cwKey = (c, n) => `_cw${c.r || 1}_${n}`;
-  const planBtn = (g, m, note, done) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
-  function weekBody(w, open) {
+  const planBtn = (g, m, note, done, q) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"${q ? ` data-q="${q}"` : ''}><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
+  const pchip = ([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분${note ? ' · ' + esc(note) : ''}</span>`;
+  const longMin = w => w.long.seq.reduce((a, s) => a + s[1], 0);
+  const lifeP = w => w.life ? `<p class="clife"><b>이번 주 일상 연습</b> ${esc(w.life)}</p>` : '';
+  const safeP = w => w.safe ? `<p class="csafe"><b>안전하게</b> ${esc(w.safe)}</p>` : '';
+  function weekBody(w) {
     return `<p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-      <div class="plans">${w.plan.map(([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분 · ${esc(note)}</span>`).join('')}${(w.opt || []).map(([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분 · ${esc(note)}</span>`).join('')}</div>
-      <p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p>
-      ${open ? `<p class="hint">이번 주 팁 · ${esc(w.tip)}</p>` : ''}`;
+      <div class="plans">${w.plan.map(pchip).join('')}${(w.opt || []).map(pchip).join('')}</div>
+      ${lifeP(w)}${w.long ? `<p><b>${esc(w.long.t)} ${longMin(w)}분</b> ${w.long.seq.map(([g, m]) => `${esc(MED.byId(g).name)} ${m}`).join(' → ')}${w.long.note ? ` · ${esc(w.long.note)}` : ''}</p>` : ''}
+      <p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p>${safeP(w)}`;
   }
+  function weekCard(c, n) {
+    const w = CWK(n), cur = c && !c.done && c.week === n, past = c && (c.done ? !!c.hist[n] : n < c.week && !!c.hist[n]);
+    const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t;
+    return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
+      <div class="wb">${weekBody(w)}
+        ${refl ? `<div class="refl"><b>내 돌아보기</b><p>${esc(refl)}</p></div>` : ''}
+        ${!cur ? `<div class="row"><button class="btn sm" data-act="cjump" data-v="${n}">${c && !c.done ? `${n}주차로 옮기기` : `${n}주차부터 시작`}</button></div>` : ''}</div></details>`;
+  }
+  // 여섯 단계로 묶은 주차 목록. 진행 중인 단계(없으면 1단계)만 펼쳐 둠
   function weekList(c) {
-    return `<div class="wks">${MED.COURSE.weeks.map((w, i) => {
-      const n = i + 1, cur = c && !c.done && c.week === n, past = c && (c.done ? !!c.hist[n] : n < c.week && !!c.hist[n]);
-      const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t;
-      return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
-        <div class="wb">${weekBody(w, false)}
-          ${refl ? `<div class="refl"><b>내 돌아보기</b><p>${esc(refl)}</p></div>` : ''}
-          ${!cur ? `<div class="row"><button class="btn sm" data-act="cjump" data-v="${n}">${c && !c.done ? `${n}주차로 옮기기` : `${n}주차부터 시작`}</button></div>` : ''}</div></details>`;
+    const cur = c && !c.done ? c.week : 0;
+    return `<div class="phs">${MED.COURSE.phases.map(p => {
+      const open = cur ? cur >= p.from && cur <= p.to : !c && p.n === 1;
+      const ns = Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i);
+      const did = c ? ns.filter(n => c.hist[n] && (c.done || n < c.week)).length : 0;
+      return `<details class="phase"${open ? ' open' : ''}><summary><span class="pn">${p.n}단계</span><span class="wt"><b>${esc(p.t)}</b><small>${p.from}–${p.to}주 · 하루 ${esc(p.mins)}</small></span>${did ? `<span class="tag">${did} / ${ns.length}주</span>` : ''}</summary>
+        <p class="pd">${esc(p.d)}</p><div class="wks">${ns.map(n => weekCard(c, n)).join('')}</div></details>`;
     }).join('')}</div>`;
   }
   function courseHTML() {
-    const C = MED.COURSE, c = course();
-    const basis = `<details class="why cbasis"><summary>이 과정은 어떻게 짰나요 · 근거</summary>${C.basis.map(([h, t, id]) => `<div><b>${h}</b><p>${esc(t)}</p><p class="src1">출처 ${refA(id)}</p></div>`).join('')}<p class="hint">${esc(C.note)}</p></details>`;
-    if (!c) return `<div class="card cintro"><h2>8주 명상 과정</h2><p>${esc(C.intro)}</p>
-        <div class="row"><button class="btn pri" data-act="cstart">오늘부터 1주차 시작</button><span class="small mute">명상을 해 본 적이 있다면 아래에서 원하는 주차부터 시작해도 돼요.</span></div>${basis}</div>
-      <h2 class="ch2">8주 한눈에 보기</h2>${weekList(null)}`;
+    const C = MED.COURSE, c = course(), N = NW();
+    const basis = `<details class="why cbasis"><summary>이 과정은 어떻게 짰나요 · 근거</summary>${C.basis.map(([h, t, ids]) => `<div><b>${h}</b><p>${esc(t)}</p><p class="src1">출처 ${[].concat(ids).map(refA).join(' · ')}</p></div>`).join('')}<p class="hint">${esc(C.note)}</p></details>`;
+    if (!c) return `<div class="card cintro"><h2>${N}주 명상 과정</h2><p>${esc(C.intro)}</p>
+        <div class="row"><button class="btn pri" data-act="cstart">오늘부터 1주차 시작</button><span class="small mute">명상을 해 본 적이 있다면 아래에서 원하는 단계나 주차부터 시작해도 돼요.</span></div>${basis}</div>
+      <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(null)}`;
+    if (old8(c)) return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 1단계 마침</span><h2>8주 과정을 마쳤어요</h2>
+        <p>명상 과정이 ${N}주로 늘었어요. 마친 8주는 1단계가 되었고, 이어서 2단계 9주차부터 시작할 수 있어요. 지금까지의 기록과 돌아보기는 그대로 남아요.</p>
+        <div class="row"><button class="btn pri" data-act="ccont">9주차부터 이어 가기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div>${basis}</div>
+      <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(c)}`;
     if (c.done) {
-      const tot = MED.COURSE.weeks.map((w, i) => c.hist[i + 1] ? weekStat(c, i + 1) : { n: 0, sec: 0 });
-      return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 마침</span><h2>8주 과정을 마쳤어요</h2>
-        <p>${(N => N ? `과정 동안 명상 ${N}번, 모두 ${fdur(tot.reduce((a, s) => a + s.sec, 0))}를 기록했어요.` : '과정 기간에 남긴 명상 기록은 없어요.')(tot.reduce((a, s) => a + s.n, 0))} 주차마다 남긴 돌아보기는 아래 각 주를 펼치면 볼 수 있어요.</p>
-        <p class="hint">가장 잘 맞았던 가이드 한두 개로 나만의 일과를 정해 ‘명상하기’에서 이어 가 보세요.</p>
+      const tot = C.weeks.map((w, i) => c.hist[i + 1] ? weekStat(c, i + 1) : { n: 0, sec: 0 });
+      return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 마침</span><h2>${N}주 과정을 마쳤어요</h2>
+        <p>${(T => T ? `과정 동안 명상 ${T}번, 모두 ${fdur(tot.reduce((a, s) => a + s.sec, 0))}를 기록했어요.` : '과정 기간에 남긴 명상 기록은 없어요.')(tot.reduce((a, s) => a + s.n, 0))} 주차마다 남긴 돌아보기는 아래 각 주를 펼치면 볼 수 있어요.</p>
+        <p class="hint">47주차에 짠 나만의 일과를 ‘명상하기’에서 이어 가 보세요. 과정은 언제든 처음부터, 또는 원하는 단계부터 다시 할 수 있어요.</p>
         <div class="row"><button class="btn" data-act="cstart">처음부터 다시 하기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div></div>
       <h2 class="ch2">주차별 기록</h2>${weekList(c)}`;
     }
-    const n = c.week, w = CWK(n), st = weekStat(c, n), key = cwKey(c, n);
+    const n = c.week, w = CWK(n), ph = PH(n), nph = n === ph.to && n < N ? PH(n + 1) : null, st = weekStat(c, n), key = cwKey(c, n);
     return `<div class="card cnow">
-        <div class="lh"><span class="tag lime">${n}주차 · ${n} / 8</span><span class="small mute">${fdate(c.hist[n].d)}부터</span></div>
+        <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(c.hist[n].d)}부터</span></div>
         <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
         <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-        <div class="plist">${w.plan.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>
+        <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
         ${w.opt ? `<div class="plist opt"><span class="small mute">필요할 때</span>${w.opt.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>` : ''}
-        ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 두 번째 연습을 바로 준비할 수 있어요.</p>' : ''}
+        ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 다음 연습을 바로 준비할 수 있어요.</p>' : ''}
+        ${lifeP(w)}
+        ${w.long ? `<div class="plist opt long"><span class="small mute"><b>${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">하나를 마치고 저장하면 다음 순서를 바로 준비할 수 있어요.</span></div>` : ''}
         <p class="cstat">이번 주 명상 <b>${st.n}번</b>${st.n ? ' · ' + fdur(st.sec) : ''} <span class="mute">· 주 5–6일을 권해요</span></p>
         <p class="ctip"><b>이번 주 팁</b> ${esc(w.tip)}</p>
+        ${safeP(w)}
         <details class="why"><summary>왜 이번 주에 이 연습을 하나요 · 근거</summary><p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p></details>
         <div class="fld"><label for="cw-${n}">이번 주 돌아보기 <small>(선택)</small></label><textarea id="cw-${n}" data-pn="${key}" placeholder="${esc(w.q)}">${esc((S.pn[key] && S.pn[key].t) || '')}</textarea></div>
-        <div class="row"><button class="btn pri" data-act="cnext">${n < 8 ? `${n + 1}주차로 넘어가기` : '8주 과정 마치기'}</button><button class="btn ghost warn" data-act="cstop">과정 그만두기</button></div>
+        ${nph ? `<p class="hint">이번 주로 ${ph.n}단계가 끝나요. 다음 주부터 ${nph.n}단계(${esc(nph.t)})를 시작해요. 여기서 멈추고 지금까지의 연습을 이어 가도 좋아요.</p>` : ''}
+        <div class="row"><button class="btn pri" data-act="cnext">${n < N ? `${n + 1}주차로 넘어가기` : `${N}주 과정 마치기`}</button><button class="btn ghost warn" data-act="cstop">과정 그만두기</button></div>
         <p class="hint">${esc(C.note)}</p>
       </div>
       ${basis}
-      <h2 class="ch2">8주 한눈에 보기</h2>${weekList(c)}`;
+      <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(c)}`;
   }
   // 명상하기 화면 위쪽의 ‘이번 주 과정’ 카드
   function courseToday() {
-    const c = course();
-    if (!c) return `<div class="card ctoday"><p><b>무엇부터 할지 모르겠다면</b> 8주 과정을 따라 순서대로 해 보세요.</p><button class="btn sm" data-act="mtab" data-v="course">8주 과정 보기</button></div>`;
+    const c = course(), N = NW();
+    if (!c) return `<div class="card ctoday"><p><b>무엇부터 할지 모르겠다면</b> ${N}주 과정을 따라 순서대로 해 보세요.</p><button class="btn sm" data-act="mtab" data-v="course">${N}주 과정 보기</button></div>`;
+    if (old8(c)) return `<div class="card ctoday"><p><b>8주 과정을 마쳤어요</b> 과정이 ${N}주로 늘어서 9주차부터 이어 갈 수 있어요.</p><button class="btn sm" data-act="mtab" data-v="course">이어 가기</button></div>`;
     if (c.done) return '';
     const w = CWK(c.week), st = weekStat(c, c.week);
-    return `<div class="card ctoday"><div class="lh"><span class="tag lime">8주 과정 ${c.week}주차</span><b>${esc(w.t)}</b><span class="small mute">이번 주 ${st.n}번</span></div>
-      <div class="plist">${w.plan.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>
+    return `<div class="card ctoday"><div class="lh"><span class="tag lime">${N}주 과정 ${c.week}주차</span><b>${esc(w.t)}</b><span class="small mute">이번 주 ${st.n}번</span></div>
+      <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
+      ${w.life ? `<p class="small">${esc(w.life)}</p>` : ''}
       <button class="btn ghost sm" data-act="mtab" data-v="course">과정 보기</button></div>`;
   }
   // 저장까지 마친 명상은 새 명상을 고르면 자동으로 정리
   function readyIdle() {
-    if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); }
+    if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); }
     if (TM.st === 'idle') return true;
     toast(TM.st === 'done' ? '마친 명상을 저장하거나 닫은 뒤에 바꿀 수 있어요' : '진행 중인 명상을 마친 뒤에 바꿀 수 있어요');
     return false;
   }
-  function courseGo(g, m) {
+  // q: 이어서 할 순서의 위치. p0, p1… 이번 주 연습(seq인 주), l0, l1… 긴 수련
+  function courseGo(g, m, q) {
     const x = MED.byId(g); if (!x) return;
-    U.mt = 'do';
+    U.mt = 'do'; U.gfam = null;
     if (!readyIdle()) { render(); return; }
-    U.mty = x.id; TM.type = x.id; TM.dur = (+m || x.mins) * 60; tmSave(); render();
+    U.mty = x.id; TM.type = x.id; TM.dur = (+m || x.mins) * 60; TM.cq = q || null; tmSave(); render();
     const t = $('.timer'); if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
     toast(`${x.name} ${TM.dur / 60}분을 준비했어요`);
   }
-  // 연달아 하는 주(3주차): 첫 연습을 저장한 뒤 다음 연습 버튼
+  // 연달아 하는 연습: 하나를 저장한 뒤 다음 순서 버튼 [가이드, 분, 위치]
   function courseThen() {
-    const c = course(); if (!c || c.done || !TM.saved) return null;
-    const w = CWK(c.week); if (!w.seq) return null;
-    const i = w.plan.findIndex(p => p[0] === TM.type);
-    return i >= 0 && w.plan[i + 1] ? w.plan[i + 1] : null;
+    const c = course(); if (!c || c.done || !TM.saved || !TM.cq) return null;
+    const w = CWK(c.week), i = +TM.cq.slice(1), L = TM.cq[0] === 'l' ? w.long && w.long.seq : w.seq ? w.plan : null;
+    if (!L || !L[i] || L[i][0] !== TM.type || !L[i + 1]) return null;
+    return [L[i + 1][0], L[i + 1][1], TM.cq[0] + (i + 1)];
   }
 
   function vMed() {
-    const tabs = [['learn', '이해하기'], ['course', '8주 과정'], ['do', '명상하기'], ['log', '명상 기록']];
+    const tabs = [['learn', '이해하기'], ['course', `${NW()}주 과정`], ['do', '명상하기'], ['log', '명상 기록']];
     let body = '';
     if (U.mt === 'learn') body = learnHTML();
     else if (U.mt === 'course') body = courseHTML();
@@ -515,8 +543,8 @@
   }
 
   /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
-  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, al: '3', iv: '0', sb: true, pv: {} };
-  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, al: '3', iv: '0', sb: true, pv: {} };
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
   if (!MED.byId(TM.type)) TM.type = 'breath';
   U.mty = TM.type;
   const tmSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TM)); } catch (e) { /* 저장 불가 */ } };
@@ -684,7 +712,7 @@
         ${pc ? `<label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label>` : ''}
       </div>`;
     const timer = `<div class="card timer">
-        ${idle ? `<div class="seg" role="group" aria-label="시간">${[5, 10, 15, 20].map(m => `<button data-act="tdur" data-v="${m}" aria-pressed="${TM.dur === m * 60}">${m}분</button>`).join('')}</div>` : `<p class="gname">${esc(g.name)}</p>`}
+        ${idle ? `<div class="seg" role="group" aria-label="시간">${[5, 10, 15, 20, 30].map(m => `<button data-act="tdur" data-v="${m}" aria-pressed="${TM.dur === m * 60}">${m}분</button>`).join('')}</div>` : `<p class="gname">${esc(g.name)}</p>`}
         ${pc && TM.st !== 'done' ? `<div class="pacer" id="pcr" aria-hidden="true"><i></i><div><b></b><small></small></div></div>` : ''}
         ${busy && g.steps.length ? `<p class="cue" id="tcue" aria-live="polite">${cueHTML(g, TM.ci ?? -1)}</p>` : ''}
         <div class="disp" id="tdisp" aria-live="off">${clock(left)}</div>
@@ -697,7 +725,9 @@
       </div>`;
     if (!idle) return `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
     return `${courseToday()}<p class="disc">가이드 문구는 요가 경전과 명상 연구를 참고해 앱을 위해 새로 쓴 안내예요. 경전이나 논문의 직접 인용이 아니고, 『요가 디피카』의 시간표나 명상법 목록도 아니에요. 각 가이드의 ‘근거 보기’에서 참고 자료를 볼 수 있어요. 처음이라면 ‘이해하기’의 앉는 자리와 안전 안내를 먼저 읽어 보세요.</p>
-      <div class="gpick" role="group" aria-label="명상 가이드">${MED.G.map(x => `<button data-act="mtype" data-v="${x.id}" aria-pressed="${x.id === g.id}"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><span>${esc(x.pick)}</span></button>`).join('')}</div>
+      ${(fams => { const fi = U.gfam != null && fams[U.gfam] ? U.gfam : Math.max(0, fams.findIndex(f => f[1].includes(g.id)));
+        return `<div class="seg gfam" role="group" aria-label="명상 갈래">${fams.map(([k, ids], i) => `<button data-act="gfam" data-v="${i}" aria-pressed="${i === fi}">${esc(k)} <small>${ids.length}</small></button>`).join('')}</div>
+      <div class="gpick" role="group" aria-label="${esc(fams[fi][0])} 가이드">${fams[fi][1].map(MED.byId).map(x => `<button data-act="mtype" data-v="${x.id}" aria-pressed="${x.id === g.id}"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><span>${esc(x.pick)}</span></button>`).join('')}</div>`; })([...MED.FAMILIES.map(f => [f[0], f[3]]), ['자유', ['free']]])}
       ${guideHTML(g, false)}${timer}`;
   }
   function afterHTML() {
@@ -711,7 +741,7 @@
       ${ys.length ? `<div class="fld"><label for="t-pid">이날 요가 수련과 연결 <small>(선택)</small></label><select id="t-pid" data-tf="pid"><option value="">연결하지 않음</option>${ys.map(y => `<option value="${esc(y.id)}" ${TM.pid === y.id ? 'selected' : ''}>${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</option>`).join('')}</select>
       <label class="check"><input type="checkbox" id="t-inc" data-tf="inc" ${TM.inc ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">수련 중에 한 명상이면 체크하세요. 하루 합계에 따로 더하지 않아요.</span></span></label></div>` : ''}
       <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${TM.saved ? '새 명상 준비' : '저장하지 않고 닫기'}</button>${TM.saved && get('med', TM.saved) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
-      ${(nx => nx ? `<div class="ctoday"><p><b>8주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}">이어서 준비하기</button></div>` : '')(courseThen())}
+      ${(nx => nx ? `<div class="ctoday"><p><b>${NW()}주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}" data-q="${nx[2]}">이어서 준비하기</button></div>` : '')(courseThen())}
     </div>`;
   }
 
@@ -871,7 +901,12 @@
         ['Light on Yoga 서론', '명상 개념(여덟 단계) 참고', 'https://www.everand.com/book/569326610/Light-on-Yoga-The-Definitive-Guide-to-Yoga-Practice'],
         ['파탄잘리 『요가 수트라』 해설 (Swami Jnaneshvara)', '3.1–3.2 다라나·디야나 해설의 바탕', 'https://swamij.com/pdf/yogasutrasinterpretive.pdf#page=36']
       ];
-      const use = { ys: '명상 가이드의 경전 요약 (1.12–1.14, 1.33, 1.34, 2.46–2.47, 2.50, 2.54, 3.1)', hyp2: '호흡 가이드의 경전 요약 (2.2, 2.15–2.18)', hyp4: '소리 듣기 가이드의 경전 요약 (나다 아누산다나)', gita: '앉는 자리 요약 (6.11–6.13)', lutz: '집중·열린 알아차림 구분, 여러 가이드의 근거', goyal: '명상 프로그램 효과의 크기와 근거 수준', lev: '호흡 세기 가이드', zac: '느린 호흡 가이드', bal: '긴 날숨 호흡 가이드', hof: '자애 가이드', kz: '몸 훑기 가이드 (MBSR의 첫 보고)', nccih: '안전 안내', far: '안전 안내 (부작용 빈도)', mind: '호흡 알아차림·움직임 가이드 문구 참고', nhs: '호흡 알아차림 가이드 문구 참고' };
+      const use = { ys: '명상 가이드와 48주 과정의 경전 요약 (1.2–1.3, 1.12–1.14, 1.23, 1.27–1.34, 1.39, 2.1, 2.7–2.8, 2.29, 2.33–2.34, 2.43–2.48, 2.50, 2.54, 3.1–3.2)', hyp2: '호흡·응시 가이드의 경전 요약 (2.2, 2.7–2.10, 2.15–2.18, 2.31–2.32, 2.68)', hyp4: '소리 듣기 가이드의 경전 요약 (나다 아누산다나)', gita: '앉는 자리와 48주 과정의 요약 (6.1, 6.11–6.13, 6.16–6.17, 6.19, 6.26)', lutz: '집중·열린 알아차림 구분, 여러 가이드의 근거', goyal: '명상 프로그램 효과의 크기와 근거 수준', lev: '호흡 세기 가이드', zac: '느린 호흡 가이드', bal: '긴 날숨 호흡 가이드', hof: '자애 가이드', kz: '몸 훑기 가이드 (MBSR의 첫 보고)', nccih: '안전 안내', far: '안전 안내 (부작용 빈도)', mind: '호흡 알아차림·움직임 가이드 문구 참고', nhs: '호흡 알아차림 가이드 문구 참고',
+        sati: '걷기·느낌 보기·이름 붙이기 가이드, 48주 과정 4단계', anapana: '3분 숨 공간 가이드, 48주 과정 21–22주', metta: '48주 과정 34주 (자애)', vism: '자기 연민·연민·함께 기뻐함·평정 가이드, 48주 과정 5단계',
+        dahl: '명상의 세 계열 구분, 48주 과정의 순서', kuy: '3분 숨 공간·생각 지켜보기 가이드 (MBCT)', pars: '48주 과정의 속도와 집 연습', lehr: '48주 과정 12주 (공명 호흡)', lieb: '이름 붙이기·RAIN 가이드',
+        kill: '생각 지켜보기 가이드', fred: '함께 기뻐함 가이드, 48주 과정 33주', neff: '자기 연민·RAIN 가이드', klim: '연민·주고받기 가이드', weng: '연민 가이드', emm: '함께 기뻐함 가이드 (감사)', desb: '평정 가이드',
+        lind: '48주 과정의 안전 안내', brit: '48주 과정의 안전 안내', nidra: '요가 니드라 가이드', space3: '3분 숨 공간 가이드 문구 참고', mahasi: '걷기 명상·이름 붙이기 가이드 문구 참고', ggwalk: '걷기 명상 가이드 문구 참고',
+        rain: 'RAIN 가이드 문구 참고', msc: '자기 연민 가이드 문구 참고', tong: '주고받기 가이드 문구 참고' };
       const medSrc = kind => Object.entries(MED.R).filter(([, r]) => r[3] === kind).map(([k, r]) => [r[1], use[k] || '', r[2]]);
       const list = xs => `<div class="src">${xs.map(([t, w, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${t}</b><span>${w}</span><span>${u}</span></a>`).join('')}</div>`;
       const body = `<h3 class="srch">아사나와 명상 개념</h3>${list(src)}
@@ -886,7 +921,7 @@
           <li>자세 그림 200개는 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
           <li>명상 가이드 문구는 위 경전 번역과 연구, 현대 마음챙김 안내를 참고해 앱을 위해 새로 쓴 안내예요. 경전 요약은 영어 번역을 바탕으로 풀어 쓴 것이라 직접 인용이 아니고, 절 번호는 번역본마다 조금 다를 수 있어요. 『요가 디피카』의 시간표나 명상법 목록도 아니에요.</li>
-          <li>‘8주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, MBSR의 8주 형식, 집중에서 열린 알아차림으로 가는 순서(Lutz 외 2008), 『요가 수트라』 2.29의 여덟 단계 순서를 바탕으로 앱이 짠 과정이에요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
+          <li>‘48주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, 마음챙김 프로그램의 8주 형식, 집중에서 열린 알아차림과 마음 가꾸기로 넓혀 가는 순서(Lutz 외 2008, Dahl 외 2015), 『요가 수트라』의 여덟 단계와 네 마음가짐, 『사티파타나 경』의 네 가지 알아차림을 바탕으로 앱이 짠 과정이에요. 1–8주는 처음의 8주 과정 그대로예요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
           <li>연구 요약은 논문 초록과 본문, 미국 국립보건원(NCCIH) 자료를 바탕으로 했어요. 효과는 대체로 작거나 중간 정도이고, 의학적 치료를 대신하지 않아요. 호흡 속도(4초·6초 등)와 날숨 길이 같은 세부 값은 연구에서 정하지 않은 부분을 앱이 정한 기본값이에요.</li>
         </ul></div>`;
       return { title: '출처와 자료 기준', body };
@@ -1269,12 +1304,13 @@
     learnlink: () => openL('shelfpick', { msg: '요가의 여덟 단계에 대해 더 적고 싶은 판본을 내 서가에서 고르세요.', ctx: '명상 ‘이해하기’에서 연결했어요. 프라티아하라·다라나·디야나·사마디에 대해 책에서 읽은 내용을 적어 보세요. 판본의 쪽수는 직접 확인한 것만 적어 주세요.', prefill: { title: '요가 디피카', author: 'B.K.S. 아헹가' } }),
     /* 명상 */
     mtab: d => { U.mt = d.v; if (U.v !== 'meditation') go('meditation'); else render(); },
-    mtype: d => { if (TM.st !== 'idle') return; const g = MED.byId(d.v); if (!g) return; U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; tmSave(); render(); },
-    gopick: d => { const g = MED.byId(d.v); if (!g) return; U.mt = 'do'; if (readyIdle()) { U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; tmSave(); } render(); window.scrollTo(0, 0); },
-    coursego: d => courseGo(d.g, d.m),
-    cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m); },
+    mtype: d => { if (TM.st !== 'idle') return; const g = MED.byId(d.v); if (!g) return; U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; TM.cq = null; tmSave(); render(); },
+    gfam: d => { if (TM.st !== 'idle') return; U.gfam = +d.v; render(); },
+    gopick: d => { const g = MED.byId(d.v); if (!g) return; U.mt = 'do'; U.gfam = null; if (readyIdle()) { U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; TM.cq = null; tmSave(); } render(); window.scrollTo(0, 0); },
+    coursego: d => courseGo(d.g, d.m, d.q),
+    cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m, d.q); },
     cstart: () => {
-      const go = () => { setCourse({ r: Date.now().toString(36), week: 1, hist: { 1: { d: today(), ts: Date.now() } } }); render(); window.scrollTo(0, 0); toast('8주 과정 1주차를 시작했어요'); };
+      const go = () => { setCourse({ r: Date.now().toString(36), week: 1, hist: { 1: { d: today(), ts: Date.now() } } }); render(); window.scrollTo(0, 0); toast(`${NW()}주 과정 1주차를 시작했어요`); };
       const c = course(); if (c && !c.done) ask('처음부터 다시', '지금 과정을 닫고 1주차부터 다시 시작할까요? 명상 기록과 돌아보기 글은 지우지 않아요.', '다시 시작', go); else go();
     },
     cjump: d => {
@@ -1285,10 +1321,21 @@
     cnext: () => {
       const c = course(); if (!c || c.done) return;
       const st = weekStat(c, c.week), mark = { d: today(), ts: Date.now() };
-      const go = () => { if (c.week >= 8) c.done = mark; else { c.week += 1; c.hist[c.week] = mark; } setCourse(c); render(); window.scrollTo(0, 0); toast(c.done ? '8주 과정을 마쳤어요' : `${c.week}주차를 시작했어요`); };
-      if (st.n < 3) ask(c.week >= 8 ? '과정 마치기' : '다음 주로', `이번 주에는 명상을 ${st.n}번 했어요. 한 주를 더 이어 가도 좋아요. 그래도 ${c.week >= 8 ? '과정을 마칠까요' : '다음 주로 넘어갈까요'}?`, c.week >= 8 ? '마치기' : '넘어가기', go); else go();
+      const last = c.week >= NW();
+      const go = () => {
+        if (last) c.done = mark; else { c.week += 1; c.hist[c.week] = mark; }
+        setCourse(c); render(); window.scrollTo(0, 0);
+        const p = PH(c.week);
+        toast(c.done ? `${NW()}주 과정을 마쳤어요` : c.week === p.from ? `${p.n}단계 ${p.t} · ${c.week}주차를 시작했어요` : `${c.week}주차를 시작했어요`);
+      };
+      if (st.n < 3) ask(last ? '과정 마치기' : '다음 주로', `이번 주에는 명상을 ${st.n}번 했어요. 한 주를 더 이어 가도 좋아요. 그래도 ${last ? '과정을 마칠까요' : '다음 주로 넘어갈까요'}?`, last ? '마치기' : '넘어가기', go); else go();
     },
-    cstop: () => { const c = course(); ask(c && c.done ? '과정 닫기' : '과정 그만두기', '8주 과정을 닫을까요? 명상 기록과 돌아보기 글은 지우지 않아요. 언제든 다시 시작할 수 있어요.', '닫기', () => { setCourse(null); render(); }); },
+    ccont: () => {
+      const c = course(); if (!old8(c)) return;
+      delete c.done; c.week = 9; c.hist[9] = { d: today(), ts: Date.now() };
+      setCourse(c); render(); window.scrollTo(0, 0); toast('2단계 몸과 숨 깊이 · 9주차를 시작했어요');
+    },
+    cstop: () => { const c = course(); ask(c && c.done ? '과정 닫기' : '과정 그만두기', `${NW()}주 과정을 닫을까요? 명상 기록과 돌아보기 글은 지우지 않아요. 언제든 다시 시작할 수 있어요.`, '닫기', () => { setCourse(null); render(); }); },
     tpace: d => { const g = curG(); TM.pv = Object.assign({}, TM.pv, { [g.id]: +d.v }); tmSave(); render(); },
     movepick: () => openL('one', { pk: Object.assign(newPk(), { open: true }), poses: [] }),
     tdur: d => { TM.dur = +d.v * 60; tmSave(); render(); },
@@ -1314,7 +1361,7 @@
       const r = Object.assign(prev ? { ...prev } : { id: rid('m_') }, { date: TM.date, type: TM.type, sec: Math.round(elapsed()), focus: tr(TM.focus), memo: tr(TM.note), practiceId: pid, inPractice: !!(pid && TM.inc), sid: TM.sid });
       put('med', r); TM.saved = r.id; tmSave(); render(); toast(prev ? '명상 기록을 고쳤어요' : `${fdate(TM.date)}에 명상 기록을 저장했어요`);
     },
-    treset: () => { hush(); if (!TM.saved && TM.st === 'done' && elapsed() > 5) { ask('기록하지 않기', '이번 명상을 저장하지 않고 닫을까요?', '닫기', () => { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); render(); }); return; } Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); render(); },
+    treset: () => { hush(); if (!TM.saved && TM.st === 'done' && elapsed() > 5) { ask('기록하지 않기', '이번 명상을 저장하지 않고 닫을까요?', '닫기', () => { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); render(); }); return; } Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); render(); },
     copyurl: async () => { try { await navigator.clipboard.writeText(APPURL); toast('주소를 복사했어요'); } catch (e) { toast('복사가 막혀 있어요. 주소를 직접 선택해 복사해 주세요'); } },
     sendmail: async () => {
       const m = tr($('#ac-mail').value); GT.mail = m;
