@@ -461,6 +461,23 @@ details.why .src1 { margin-bottom: 4px }
 .wk .wb { padding: 0 16px 16px; display: grid; gap: 8px }
 .wk .wb p { margin: 0; line-height: 1.7; font-size: 14.5px }
 .plans { display: flex; flex-wrap: wrap; gap: 6px }
+/* 주차별 매일 체크 */
+.cdays { display: grid; gap: 6px }
+.cdays > p { margin: 0 }
+.cdbox { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px }
+.cd { position: relative; display: grid; justify-items: center; gap: 1px; padding: 8px 2px 7px; border: 1.5px solid var(--line2); border-radius: 10px; background: #fff; cursor: pointer; min-height: 52px; user-select: none }
+.cd input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.cd b { font-size: 13px }
+.cd small { font-size: 11px; color: var(--mute); white-space: nowrap }
+.cd.td { border-color: var(--ink2) }
+.cd.on { background: var(--lime); border-color: var(--lime2) }
+.cd.on b::before { content: '✓ ' }
+.cd.on small { color: var(--ink2) }
+.cd:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px }
+.tag.ck.none { display: none }
+.cstartd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.cstartd input { min-height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 10px; background: #fff; font: inherit }
+@media (max-width: 420px) { .cdbox { gap: 4px } .cd small { font-size: 10px } }
 .refl { background: var(--bg); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px }
 .refl p { white-space: pre-wrap }
 .phs { display: grid; gap: 10px }

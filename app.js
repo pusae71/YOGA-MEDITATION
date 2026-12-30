@@ -80,6 +80,23 @@
   const isFav = k => !!(S.fav[k] && S.fav[k].on);
   function setFav(k, on) { S.fav[k] = { on, u: Date.now() }; saveLocal(); push('f_' + k); }
   let pnTimer = 0;
+  /* 매일 체크: 화면을 다시 그리지 않고(펼친 주차가 닫히지 않게) 그 자리에서 바꿈 */
+  function cdToggle(n, k, on) {
+    const key = '_cd' + n, cur = (S.pn[key] && S.pn[key].t) || '', a = Array.from({ length: 7 }, (_, i) => cur[i] === '1' ? '1' : '0');
+    a[k] = on ? '1' : '0';
+    S.pn[key] = { t: a.join(''), u: Date.now() }; saveLocal(); push('p_' + key);
+    const cnt = a.filter(x => x === '1').length;
+    $$(`input[data-cday="${n}"][data-k="${k}"]`).forEach(i => { i.checked = on; i.closest('.cd').classList.toggle('on', on); });
+    $$(`[data-cdn="${n}"]`).forEach(b => { b.textContent = cnt; });
+    $$(`[data-cdsum="${n}"]`).forEach(b => { b.textContent = `✓ ${cnt}/7`; b.classList.toggle('none', !cnt); });
+  }
+  /* 지금 주차를 시작한 날 고치기 (예: 앱에서 누른 날과 실제로 시작한 날이 다를 때) */
+  function cdStart(n, v) {
+    const c = course(); if (!c || c.done || c.week !== n || !isDate(v)) { render(); return; }
+    const prev = Object.keys(c.hist).map(Number).filter(k => k < n).sort((a, b) => b - a)[0];
+    if (prev && c.hist[prev].d > v) { toast(`${prev}주차 시작일(${fdate(c.hist[prev].d)})보다 앞설 수 없어요`); render(); return; }
+    c.hist[n] = { d: v, ts: 0 }; setCourse(c); render(); toast(`${n}주차 시작일을 ${fdate(v)}로 바꿨어요`);
+  }
   function setPN(k, t) { S.pn[k] = { t, u: Date.now() }; clearTimeout(pnTimer); pnTimer = setTimeout(() => { saveLocal(); push('p_' + k); }, 500); }
 
   /* ---------- 자세 ---------- */
@@ -421,6 +438,24 @@
     return { n: rs.length, sec: rs.reduce((a, r) => a + (+r.sec || 0), 0), types: new Set(rs.map(r => r.type)) };
   }
   const cwKey = (c, n) => `_cw${c.r || 1}_${n}`;
+  /* 주차별 매일 체크: S.pn._cd{주} 에 7자리 '0'/'1' (백업·동기화에 함께 들어감).
+     날짜는 그 주를 시작한 날(진행 전인 주는 지금 주에서 7일씩 더한 예정일)부터 하루씩 */
+  const cdKey = n => '_cd' + n;
+  const cdGet = n => { const t = (S.pn[cdKey(n)] && S.pn[cdKey(n)].t) || ''; return Array.from({ length: 7 }, (_, k) => t[k] === '1'); };
+  const cdCount = n => cdGet(n).filter(Boolean).length;
+  function weekStart(c, n) {
+    if (!c || old8(c)) return '';
+    if (c.hist[n]) return c.hist[n].d;
+    if (!c.done && n > c.week && c.hist[c.week]) return addD(c.hist[c.week].d, 7 * (n - c.week));
+    return '';
+  }
+  function checkRow(c, n) {
+    const on = cdGet(n), d0 = weekStart(c, n), td = today(), cnt = on.filter(Boolean).length;
+    return `<div class="cdays"><p class="small"><b>매일 체크</b> <span class="mute"><b class="cdn" data-cdn="${n}">${cnt}</b> / 7일</span></p><div class="cdbox">${on.map((v, k) => {
+      const d = d0 ? addD(d0, k) : '', [, m, dd] = d ? d.split('-').map(Number) : [];
+      return `<label class="cd${v ? ' on' : ''}${d === td ? ' td' : ''}"><input type="checkbox" data-cday="${n}" data-k="${k}"${v ? ' checked' : ''} aria-label="${n}주차 ${k + 1}일째${d ? ' ' + fdate(d) : ''}"><b>${k + 1}일</b><small>${d ? `${m}/${dd} ${wd(d)}` : '&nbsp;'}</small></label>`;
+    }).join('')}</div></div>`;
+  }
   const planBtn = (g, m, note, done, q) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"${q ? ` data-q="${q}"` : ''}><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
   const pchip = ([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분${note ? ' · ' + esc(note) : ''}</span>`;
   const longMin = w => w.long.seq.reduce((a, s) => a + s[1], 0);
@@ -434,9 +469,9 @@
   }
   function weekCard(c, n) {
     const w = CWK(n), cur = c && !c.done && c.week === n, past = c && (c.done ? !!c.hist[n] : n < c.week && !!c.hist[n]);
-    const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t;
-    return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
-      <div class="wb">${weekBody(w)}
+    const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t, cnt = cdCount(n);
+    return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span><span class="tag ck${cnt ? '' : ' none'}" data-cdsum="${n}">✓ ${cnt}/7</span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
+      <div class="wb">${checkRow(c, n)}${weekBody(w)}
         ${refl ? `<div class="refl"><b>내 돌아보기</b><p>${esc(refl)}</p></div>` : ''}
         ${!cur ? `<div class="row"><button class="btn sm" data-act="cjump" data-v="${n}">${c && !c.done ? `${n}주차로 옮기기` : `${n}주차부터 시작`}</button></div>` : ''}</div></details>`;
   }
@@ -472,6 +507,7 @@
     const n = c.week, w = CWK(n), ph = PH(n), nph = n === ph.to && n < N ? PH(n + 1) : null, st = weekStat(c, n), key = cwKey(c, n);
     return `<div class="card cnow">
         <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(c.hist[n].d)}부터</span></div>
+        <div class="cstartd"><label for="cs-${n}" class="small mute">이번 주를 시작한 날</label><input type="date" id="cs-${n}" data-cstartd="${n}" value="${c.hist[n].d}"></div>
         <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
         <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
         <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
@@ -479,6 +515,7 @@
         ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 다음 연습을 바로 준비할 수 있어요.</p>' : ''}
         ${lifeP(w)}
         ${w.long ? `<div class="plist opt long"><span class="small mute"><b>${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">하나를 마치고 저장하면 다음 순서를 바로 준비할 수 있어요.</span></div>` : ''}
+        ${checkRow(c, n)}
         <p class="cstat">이번 주 명상 <b>${st.n}번</b>${st.n ? ' · ' + fdur(st.sec) : ''} <span class="mute">· 주 5–6일을 권해요</span></p>
         <p class="ctip"><b>이번 주 팁</b> ${esc(w.tip)}</p>
         ${safeP(w)}
@@ -1436,6 +1473,8 @@
     const t = e.target, li = t.closest('.layer'), i = li ? +li.dataset.i : -1;
     if (t.id === 'rfile' && t.files && t.files[0]) { t.files[0].text().then(preview).catch(() => preview('')); return; }
     if (t.dataset.tf === 'date') { TM.date = t.value; tmSave(); if (isDate(t.value)) render(); return; }
+    if (t.dataset.cday) { cdToggle(+t.dataset.cday, +t.dataset.k, t.checked); return; }
+    if (t.dataset.cstartd) { cdStart(+t.dataset.cstartd, t.value); return; }
     if (i < 0 || !L[i]) return;
     const l = L[i];
     if (t.id === 'r-date') {
