@@ -16,5 +16,5 @@
 ## 처음 한 번 설정
 1. 저장소 Settings → Pages → Source를 **GitHub Actions**로.
 2. Supabase 대시보드 → Authentication → URL Configuration
-   - Site URL: 배포 주소 (예: `https://pusae71.github.io/yoga-meditation/`)
+   - Site URL: 배포 주소 (예: `https://pusae71.github.io/YOGA-MEDITATION/`)
    - Redirect URLs: 같은 주소 추가
