@@ -1,0 +1,4 @@
+# Netlify 배포 설정. main에 푸시하면 GitHub Pages와 같은 build.sh로 같은 파일을 배포해요.
+[build]
+  command = "bash build.sh"
+  publish = "_site"
