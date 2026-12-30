@@ -1,5 +1,5 @@
 /* 오프라인용 캐시: 앱 파일은 네트워크 우선, 자세 그림은 캐시 우선 */
-const V = 'yoga-v1';
+const V = 'yoga-v2';
 const CORE = ['./', 'index.html', 'style.css', 'config.js', 'supabase.min.js', 'cloud.js', 'pwa.js', 'data.js', 'figures.js', 'meditation.js', 'qrcode.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
