@@ -27,7 +27,7 @@ window.MED = (() => {
     vism: ['청정도론 9장', '붓다고사 『청정도론』 9장(네 가지 무량한 마음), Bhikkhu Ñāṇamoli 영역 The Path of Purification (Access to Insight)', 'https://www.accesstoinsight.org/lib/authors/nanamoli/PathofPurification2011.pdf', 'text'],
     dahl: ['Dahl 외 2015', 'Dahl, Lutz, Davidson (2015). Reconstructing and deconstructing the self: cognitive mechanisms in meditation practice. Trends in Cognitive Sciences', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4595910/', 'paper'],
     kuy: ['Kuyken 외 2016', 'Kuyken 외 (2016). Efficacy of mindfulness-based cognitive therapy in prevention of depressive relapse: an individual patient data meta-analysis from randomized trials. JAMA Psychiatry', 'https://pubmed.ncbi.nlm.nih.gov/27119968/', 'paper'],
-    pars: ['Parsons 외 2017', 'Parsons 외 (2017). Home practice in mindfulness-based cognitive therapy and mindfulness-based stress reduction: a systematic review and meta-analysis. Behaviour Research and Therapy', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5538207/', 'paper'],
+    pars: ['Parsons 외 2017', 'Parsons 외 (2017). Home practice in mindfulness-based cognitive therapy and mindfulness-based stress reduction: a systematic review and meta-analysis. Behaviour Research and Therapy', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5501725/', 'paper'],
     lehr: ['Lehrer·Gevirtz 2014', 'Lehrer, Gevirtz (2014). Heart rate variability biofeedback: how and why does it work? Frontiers in Psychology', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4104929/', 'paper'],
     lieb: ['Lieberman 외 2007', 'Lieberman 외 (2007). Putting feelings into words: affect labeling disrupts amygdala activity in response to affective stimuli. Psychological Science', 'https://pubmed.ncbi.nlm.nih.gov/17576282/', 'paper'],
     kill: ['Killingsworth·Gilbert 2010', 'Killingsworth, Gilbert (2010). A wandering mind is an unhappy mind. Science', 'https://pubmed.ncbi.nlm.nih.gov/21071660/', 'paper'],
@@ -44,8 +44,8 @@ window.MED = (() => {
     mahasi: ['마하시 사야도', 'Mahasi Sayadaw, Satipatthana Vipassana: Insight through Mindfulness (Access to Insight)', 'https://www.accesstoinsight.org/lib/authors/mahasi/wheel370.html', 'guide'],
     ggwalk: ['걷기 명상 안내', 'Greater Good in Action (UC Berkeley), Walking Meditation', 'https://ggia.berkeley.edu/practice/walking_meditation', 'guide'],
     rain: ['Tara Brach · RAIN', 'Tara Brach, RAIN: A Practice of Radical Compassion', 'https://www.tarabrach.com/rain/', 'guide'],
-    msc: ['Kristin Neff · 자기 연민', 'Kristin Neff, Self-Compassion Break', 'https://self-compassion.org/exercise-2-self-compassion-break/', 'guide'],
-    tong: ['주고받기 안내', 'Pema Chödrön Foundation, Tonglen', 'https://pemachodronfoundation.org/tonglen/', 'guide']
+    msc: ['Kristin Neff · 자기 연민', 'Kristin Neff, Self-Compassion Break', 'https://self-compassion.org/exercises/exercise-2-self-compassion-break/', 'guide'],
+    tong: ['Pema Chödrön · 주고받기', "Pema Chödrön, How to Practice Tonglen (Lion's Roar)", 'https://www.lionsroar.com/how-to-practice-tonglen/', 'guide']
   };
 
   const G = [
@@ -374,7 +374,7 @@ window.MED = (() => {
         [.75, '두드러진 것이 사라지면 다시 배의 움직임으로 돌아와요.'],
         [END, '이름 붙이기를 내려놓고, 숨과 몸 전체를 느낀 뒤 천천히 눈을 뜨세요.']
       ],
-      why: 'Lieberman 외(2007)에서는 감정이 담긴 얼굴 사진을 보며 감정에 말로 이름 붙였을 때 편도체 반응이 줄었어요. 명상 중의 이름 붙이기와 같은 연습은 아니지만, 비슷한 원리로 설명되곤 해요.',
+      why: 'Lieberman 외(2007)에서는 괴로운 감정이 담긴 사진을 보며 그 감정에 말로 이름 붙였을 때 편도체 반응이 줄었어요. 명상 중의 이름 붙이기와 같은 연습은 아니지만, 비슷한 원리로 설명되곤 해요.',
       trad: '미얀마의 마하시 사야도가 널리 알린 위빠사나 방식이에요. 배의 부풂과 꺼짐을 기본 대상으로 두고, 두드러지는 경험에 짧게 이름 붙여요. 『사티파타나 경』의 몸, 느낌, 마음의 알아차림을 일상의 말로 연습하는 방법이에요.',
       refs: ['mahasi', 'lieb', 'sati'], focus: '이름 붙이기',
       q: '가장 자주 붙인 이름은 무엇이었나요?'
@@ -410,7 +410,7 @@ window.MED = (() => {
         [.86, '애쓰지 않고, 그냥 알고 있는 채로 머물러요.'],
         [END, '숨으로 돌아와 몸을 느끼고 천천히 눈을 뜨세요.']
       ],
-      why: 'Dahl 외(2015)는 명상을 주의 계열, 마음을 짓는 계열, 경험을 해체해 살피는 계열로 나눴어요. 경험을 아는 앎 자체를 살피는 이 연습은 해체 계열에 가까워요. 이 연습만 따로 본 연구는 아직 적어요.',
+      why: 'Dahl 외(2015)는 명상을 주의 계열, 마음을 짓는 계열, 경험을 해체해 살피는 계열로 나눴어요. 대상 없이 앎 자체에 머무는 연습은 주의 계열에, 마하무드라나 족첸 같은 비이원 수행은 해체 계열에 넣었어요. 이 연습만 따로 본 연구는 아직 적어요.',
       trad: '『요가 수트라』 1.3은 마음의 움직임이 잦아들면 보는 이가 제 본래 모습에 머문다고 말하고, 2.20은 보는 이를 보는 힘 그 자체라고 설명해요.',
       refs: ['dahl', 'ys'], focus: '알아차림',
       q: '‘알고 있음’ 그 자체는 어떤 느낌이었나요?'
@@ -446,7 +446,7 @@ window.MED = (() => {
         [.76, '말이 어색하면 손의 따뜻함만 느껴도 충분해요. 받아들이기 어려운 마음이 올라오면 그것도 알아봐 주세요.'],
         [END, '손을 내리고 숨 몇 번 쉰 뒤 천천히 눈을 뜨세요.']
       ],
-      why: 'Kristin Neff는 자기 연민을 마음챙김, 누구나 겪는 일이라는 앎, 나에게 친절함의 세 가지로 설명해요. Neff와 Germer(2013)의 무작위 대조 시험에서 8주 자기 연민(MSC) 프로그램 참가자들은 자기 연민이 늘고 우울, 불안, 스트레스가 줄었어요.',
+      why: 'Kristin Neff는 자기 연민을 마음챙김, 누구나 겪는 일이라는 앎, 나에게 친절함의 세 가지로 설명해요. Neff와 Germer(2013)의 무작위 대조 시험에서 8주 자기 연민(MSC) 프로그램 참가자들은 대기 집단보다 자기 연민, 마음챙김, 웰빙이 더 많이 늘었고, 그 효과가 1년 뒤까지 이어졌어요.',
       trad: '『요가 수트라』 1.33의 연민(카루나)을 나에게 먼저 돌리는 연습이에요. 『청정도론』 9장도 자애를 나에게서 시작하라고 말해요.',
       refs: ['msc', 'neff', 'ys', 'vism'], focus: '자기 연민',
       q: '힘들었던 순간, 나에게 어떤 말을 건넸나요?'
@@ -464,7 +464,7 @@ window.MED = (() => {
         [.74, '원하면 마음이 불편한 사람에게도, 그리고 모든 존재에게로 넓혀 보세요.'],
         [END, '마음이 무거워졌다면 나에게 연민을 보내며 마무리해요. 숨 몇 번 쉬고 눈을 뜨세요.']
       ],
-      why: 'Klimecki 외(2014)에서 남의 아픔을 함께 느끼는 공감 훈련은 괴로운 감정을 늘렸지만, 그 뒤의 연민 훈련은 긍정적인 감정을 늘렸어요. Weng 외(2013)에서는 2주 동안 연민 명상을 한 사람들이 다른 사람을 돕는 데 돈을 더 많이 썼어요.',
+      why: 'Klimecki 외(2014)에서 남의 아픔을 함께 느끼는 공감 훈련은 괴로운 감정을 늘렸지만, 그 뒤의 연민 훈련은 긍정적인 감정을 늘렸어요. Weng 외(2013)에서는 하루 30분씩 2주 동안 연민 명상을 한 사람들이, 다른 마음 훈련을 한 사람들보다 부당한 일을 당한 사람에게 자기 돈을 더 많이 나눠 줬어요.',
       trad: '『요가 수트라』 1.33은 괴로워하는 이에게 연민(카루나)을 가지라고 말해요. 불교에서는 자애, 연민, 함께 기뻐함, 평정을 네 가지 무량한 마음(브라마비하라)이라 부르고, 『청정도론』 9장이 그 닦는 법을 자세히 설명해요.',
       refs: ['klim', 'weng', 'ys', 'vism'], focus: '연민',
       q: '괴로움을 떠올렸을 때와 연민을 보냈을 때 몸의 느낌이 어떻게 달랐나요?'
@@ -482,7 +482,7 @@ window.MED = (() => {
         [.8, '세상 어딘가에서 지금 기뻐하고 있을 모든 존재를 떠올리며 마음을 넓혀요.'],
         [END, '마음에 남은 느낌을 살펴보고 천천히 눈을 뜨세요.']
       ],
-      why: 'Emmons와 McCullough(2003)의 실험에서 고마운 일을 꾸준히 적은 사람들은 귀찮은 일이나 평범한 일을 적은 사람들보다 삶을 더 좋게 평가했어요. Fredrickson 외(2008)에서는 자애 명상을 한 사람들의 긍정적인 감정이 늘었어요.',
+      why: 'Emmons와 McCullough(2003)의 실험에서 고마운 일을 꾸준히 적은 사람들은 귀찮은 일이나 평범한 일을 적은 사람들보다 여러(전부는 아닌) 지표에서 더 잘 지냈고, 특히 긍정적인 기분이 늘었어요. Fredrickson 외(2008)에서는 자애 명상을 한 사람들의 긍정적인 감정이 늘었어요.',
       trad: '『요가 수트라』 1.33은 선한 이를 보면 기뻐하라(무디타)고 말해요. 불교의 네 가지 무량한 마음에서 무디타는 다른 이의 행복과 성공을 함께 기뻐하는 마음이에요.',
       refs: ['emm', 'fred', 'ys', 'vism'], focus: '함께 기뻐함',
       q: '남의 좋은 일을 떠올릴 때 시샘과 기쁨이 어떻게 섞여 있었나요?'
@@ -500,7 +500,7 @@ window.MED = (() => {
         [.74, '좋은 일과 싫은 일, 칭찬과 비난을 떠올리고, 그 모두가 오가는 것을 넓은 하늘처럼 지켜보세요.'],
         [END, '숨으로 돌아와 몸 전체를 느끼고 천천히 눈을 뜨세요.']
       ],
-      why: 'Desbordes 외(2015)는 평정을 경험이 좋든 싫든 그것에 끌려가지 않고 고르게 대하는 마음으로 정의하고, 명상 연구에서 따로 재야 할 결과로 제안했어요.',
+      why: 'Desbordes 외(2015)는 평정을 좋든 싫든 덤덤하든, 모든 경험을 고르게 대하는 마음 상태나 성향으로 정의하고, 명상 연구에서 따로 재야 할 결과로 제안했어요.',
       trad: '『요가 수트라』 1.33은 그릇된 이에게 평정(우페크샤)을 가지라고 말해요. 『청정도론』 9장은 평정을 네 가지 무량한 마음의 마지막에 두고, 앞의 세 마음을 닦은 뒤에 기르라고 설명해요.',
       refs: ['desb', 'ys', 'vism'], focus: '평정',
       q: '무관심과 평정의 차이를 어디서 느꼈나요?'
@@ -585,7 +585,7 @@ window.MED = (() => {
       ['구성', '여섯 단계를 8주씩 묶었어요. MBSR, MBCT, 자기 연민(MSC) 같은 마음챙김 프로그램이 8주 형식이고, 8주 안팎의 프로그램을 모은 Goyal 외(2014) 메타분석도 참고했어요. 단계마다 마지막 주는 정리하고 길게 앉아 보는 주예요.', ['goyal', 'kuy', 'neff']],
       ['순서', '한 대상에 주의를 두는 집중 연습을 먼저 익히고, 열린 알아차림, 마음 가꾸기, 앎 자체를 살피는 연습으로 넓혀요. Lutz 외(2008)와 Dahl 외(2015)의 분류, 그리고 『요가 수트라』의 여덟 단계(2.29), 네 마음가짐(1.33), 크리야 요가(2.1)의 순서를 따랐어요.', ['lutz', 'dahl', 'ys']],
       ['속도', '하루 5분에서 시작해 1년에 걸쳐 25–40분까지 늘려요. 오래, 끊김 없이 이어 가라는 『요가 수트라』 1.14와, 서두르지 말라는 『하타 요가 프라디피카』 2.15를 따랐어요. MBSR·MBCT 연구들에서 집에서 한 연습의 양은 결과와 조금 관련이 있었어요(Parsons 외 2017). 권장 시간은 기준일 뿐, 못 채워도 괜찮아요.', ['ys', 'hyp2', 'pars']],
-      ['안전', '숨을 멈추는 연습은 넣지 않았고, 응시, 주고받기, 긴 수련처럼 강도 높은 연습은 짧게 하거나 고를 수 있게 두었어요. 오래, 깊게 하는 명상에서는 힘든 경험이 드물지 않다는 보고가 있어서(Lindahl 외 2017, Britton 외 2021) 주마다 언제 멈추고 어디로 돌아갈지 적었어요.', ['far', 'lind', 'brit']]
+      ['안전', '숨을 멈추는 연습은 넣지 않았고, 응시, 주고받기, 긴 수련처럼 강도 높은 연습은 짧게 하거나 고를 수 있게 두었어요. 명상 중 힘든 경험이 드물지 않다는 보고가 있어서(Lindahl 외 2017, Britton 외 2021) 주마다 언제 멈추고 어디로 돌아갈지 적었어요.', ['far', 'lind', 'brit']]
     ],
     note: '연구로 효과가 검증된 1년 프로그램을 옮긴 것이 아니라, 위 자료를 바탕으로 앱이 짠 과정이에요. 빠진 날이 있어도 괜찮고, 한 주를 더 이어 가도 돼요. 넘어가지 않으면 이번 주가 계속돼요. 바쁜 날은 3분 숨 공간만 해도 그날 연습을 한 거예요.',
     phases: [
@@ -740,7 +740,7 @@ window.MED = (() => {
         q: '덤덤한 느낌은 언제 알아차렸나요?' },
       { t: '이름 붙이기', limb: '사티파타나 3 · 마음', goal: '지금 일어나는 것에 한 단어로 이름 붙이기',
         plan: [['note', 25, '매일']],
-        why: '마하시 사야도가 널리 알린 이름 붙이기(노팅) 수행이에요. Lieberman 외(2007)에서는 감정에 말로 이름 붙였을 때 편도체 반응이 줄었어요.', refs: ['mahasi', 'lieb'],
+        why: '마하시 사야도가 널리 알린 이름 붙이기(노팅) 수행이에요. Lieberman 외(2007)에서는 사진 속 괴로운 감정에 말로 이름 붙였을 때 편도체 반응이 줄었어요.', refs: ['mahasi', 'lieb'],
         tip: '이름은 작고 부드럽게 붙여요. 이름 붙이기가 바빠지면 숨으로 돌아와 잠시 쉬어요.',
         q: '가장 자주 붙인 이름은 무엇이었나요?' },
       { t: '생각을 생각으로', limb: '사티파타나 3 · 마음', goal: '생각에 빠지지 않고 생각이 오가는 것을 보기',
@@ -757,7 +757,7 @@ window.MED = (() => {
       { t: '생겨나고 사라짐', limb: '사티파타나 4 · 현상', goal: '소리와 감각이 시작되고 끝나는 순간 보기',
         plan: [['open', 30, '매일, 시작과 끝에 초점']],
         why: '『사티파타나 경』은 몸, 느낌, 마음, 현상 모두에서 생겨남과 사라짐을 보라고 되풀이해요. Dahl 외(2015)는 경험이 어떻게 이루어지는지 살피는 이런 연습을 해체 계열로 묶었어요.', refs: ['sati', 'dahl', 'lind'],
-        safe: '드물게 공허함, 낯섦, 불안이 올 수 있어요(Lindahl 외 2017). 그럴 때는 호흡 세기나 걷기 명상으로 돌아가고, 오래가면 쉬면서 전문가와 이야기해요.',
+        safe: '공허함, 세상이 낯설게 느껴짐, 두려움이나 불안 같은 힘든 경험이 올 수 있어요(Lindahl 외 2017). 그럴 때는 호흡 세기나 걷기 명상으로 돌아가고, 오래가면 쉬면서 전문가와 이야기해요.',
         tip: '소리 하나가 끝나는 순간을 잡아 보세요. 끝을 보면 다음 소리의 시작도 보여요.',
         q: '끝나는 순간을 알아차렸을 때 어떤 느낌이 들었나요?' },
       { t: '선택 없는 알아차림', limb: '디야나 · 지켜보기', goal: '대상을 고르지 않고 오는 대로 알아차리기',
@@ -785,23 +785,23 @@ window.MED = (() => {
       { t: '자기 연민', limb: '카루나 · 나에게 연민', goal: '힘든 순간에 나를 친구처럼 대하기',
         plan: [['self', 20, '매일']],
         life: '힘든 순간에 손을 가슴에 얹고 ‘지금 힘든 순간이구나. 누구나 이런 때가 있어. 나에게 다정하기를’ 하고 1분 쉬어요.',
-        why: 'Kristin Neff는 자기 연민을 마음챙김, 누구나 겪는 일이라는 앎, 나에게 친절함의 세 가지로 설명해요. Neff와 Germer(2013)의 연구에서 8주 자기 연민(MSC) 프로그램 참가자들은 자기 연민이 늘고 우울과 불안이 줄었어요.', refs: ['msc', 'neff'],
+        why: 'Kristin Neff는 자기 연민을 마음챙김, 누구나 겪는 일이라는 앎, 나에게 친절함의 세 가지로 설명해요. Neff와 Germer(2013)의 연구에서 8주 자기 연민(MSC) 프로그램 참가자들은 대기 집단보다 자기 연민, 마음챙김, 웰빙이 더 많이 늘었어요.', refs: ['msc', 'neff'],
         tip: '손을 가슴이나 뺨에 얹는 것도 연습의 일부예요. 문장은 내 말로 바꿔도 돼요.',
         q: '이번 주 힘들었던 순간, 나에게 어떤 말을 건넸나요?' },
       { t: '연민', limb: '카루나 · 다른 이에게 연민', goal: '다른 이의 괴로움을 보되 지치지 않기',
         plan: [['comp', 20, '매일']],
-        why: 'Klimecki 외(2014)에서 남의 아픔을 함께 느끼는 공감 훈련은 괴로운 감정을 늘렸지만, 그 뒤의 연민 훈련은 긍정적인 감정을 늘렸어요. Weng 외(2013)에서는 2주 동안 연민 명상을 한 사람들이 다른 사람을 돕는 데 돈을 더 많이 썼어요.', refs: ['klim', 'weng'],
+        why: 'Klimecki 외(2014)에서 남의 아픔을 함께 느끼는 공감 훈련은 괴로운 감정을 늘렸지만, 그 뒤의 연민 훈련은 긍정적인 감정을 늘렸어요. Weng 외(2013)에서는 하루 30분씩 2주 동안 연민 명상을 한 사람들이, 다른 마음 훈련을 한 사람들보다 부당한 일을 당한 사람에게 자기 돈을 더 많이 나눠 줬어요.', refs: ['klim', 'weng'],
         tip: '아픔을 함께 지는 게 아니라 아픔 곁에 따뜻함을 두는 연습이에요. 무거워지면 나에게 연민을 먼저 보내요.',
         q: '괴로움을 떠올렸을 때와 연민을 보냈을 때 몸의 느낌이 어떻게 달랐나요?' },
       { t: '함께 기뻐함과 감사', limb: '무디타 · 함께 기뻐함', goal: '다른 이의 좋은 일을 내 일처럼 기뻐하기',
         plan: [['joy', 15, '매일']],
         life: '자기 전에 오늘 고마웠던 일 세 가지를 적어요.',
-        why: '『요가 수트라』 1.33은 선한 이를 보면 기뻐하라(무디타)고 말해요. Emmons와 McCullough(2003)의 실험에서 고마운 일을 꾸준히 적은 사람들은 삶을 더 좋게 평가했어요.', refs: ['ys', 'emm'],
+        why: '『요가 수트라』 1.33은 선한 이를 보면 기뻐하라(무디타)고 말해요. Emmons와 McCullough(2003)의 실험에서 고마운 일을 꾸준히 적은 사람들은 긍정적인 기분이 더 늘었어요.', refs: ['ys', 'emm'],
         tip: '고마운 일은 작을수록 좋아요. 따뜻한 커피, 제때 온 버스처럼요.',
         q: '남의 좋은 일을 떠올릴 때 시샘과 기쁨이 어떻게 섞여 있었나요?' },
       { t: '평정', limb: '우페크샤 · 평정', goal: '좋고 싫음에 휩쓸리지 않는 넓은 마음 기르기',
         plan: [['equa', 25, '매일']],
-        why: '평정은 무관심이 아니라, 좋든 싫든 경험에 끌려가지 않고 고르게 대하는 마음이에요(Desbordes 외 2015). 『청정도론』 9장은 평정을 네 가지 무량한 마음의 마지막에 두고, 앞의 세 마음을 닦은 뒤에 기르라고 설명해요.', refs: ['desb', 'vism', 'ys'],
+        why: '평정은 무관심이 아니라, 좋든 싫든 덤덤하든 모든 경험을 고르게 대하는 마음이에요(Desbordes 외 2015). 『청정도론』 9장은 평정을 네 가지 무량한 마음의 마지막에 두고, 앞의 세 마음을 닦은 뒤에 기르라고 설명해요.', refs: ['desb', 'vism', 'ys'],
         tip: '평정이 차갑게 느껴지면 자애로 잠시 돌아갔다가 다시 해요. 평정은 아끼는 마음 위에 서 있어요.',
         q: '무관심과 평정의 차이를 어디서 느꼈나요?' },
       { t: '반대 마음 기르기', limb: '크리야 · 마음 돌리기', goal: '해로운 생각이 일어날 때 반대되는 마음 떠올리기',
@@ -821,7 +821,7 @@ window.MED = (() => {
       /* 6단계 · 나의 수련 */
       { t: '알아차림 알아차리기', limb: '디야나 · 보는 이', goal: '보고 있다는 사실 자체를 느껴 보기',
         plan: [['aware', 25, '매일']],
-        why: '『요가 수트라』 1.3은 마음의 움직임이 잦아들면 보는 이가 제 본래 모습에 머문다고 말해요. Dahl 외(2015)의 분류로는 경험을 해체해 살피는 계열에 가까워요.', refs: ['ys', 'dahl'],
+        why: '『요가 수트라』 1.3은 마음의 움직임이 잦아들면 보는 이가 제 본래 모습에 머문다고 말해요. Dahl 외(2015)는 대상 없이 앎 자체에 머무는 연습을 주의 계열에 넣었어요.', refs: ['ys', 'dahl'],
         tip: '어렵게 느껴지면 그냥 열린 알아차림을 해도 충분해요. 무언가를 찾으려는 마음을 알아차리는 것도 연습이에요.',
         q: '‘알고 있음’ 그 자체는 어떤 느낌이었나요?' },
       { t: '움직이는 명상', limb: '아사나로 돌아가기', goal: '요가 수련을 명상처럼 하기',
@@ -864,7 +864,7 @@ window.MED = (() => {
         life: '1주차 돌아보기와 지금의 돌아보기를 나란히 읽어 보세요.',
         long: { t: '하루 수련', seq: [['breath', 30], ['walk', 20], ['move', 20], ['kind', 20], ['open', 30], ['nidra', 25]], note: '가능하면 침묵 속에서, 사이사이 쉬며' },
         why: '『요가 수트라』 1.14처럼 수련은 오래, 끊김 없이, 정성껏 이어질 때 단단해져요. 과정은 끝나도 연습은 이어져요.', refs: ['ys', 'lind'],
-        safe: '다음 단계로 며칠 넘게 이어지는 집중 수행을 생각한다면, 경험 있는 지도자가 있는 곳을 고르세요. 오래, 깊게 하는 수행에서는 힘든 경험이 더 자주 보고돼요(Lindahl 외 2017).',
+        safe: '다음 단계로 며칠 넘게 이어지는 집중 수행을 생각한다면, 경험 있는 지도자가 있는 곳을 고르세요. Lindahl 외(2017)는 수행의 양과 강도를, 다른 요인과 겹칠 때 힘든 경험이 생기는 위험 요인으로 꼽았어요.',
         tip: '하루 수련을 다 하지 않아도 괜찮아요. 순서 가운데 몇 개만 골라도 돼요.',
         q: '1년 전의 나에게 무엇을 말해 주고 싶나요? 다음 1년의 수련은 무엇인가요?' }
     ]
