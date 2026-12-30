@@ -628,3 +628,5 @@ details.why .src1 { margin-bottom: 4px }
   .pwasteps { font-size: 13.5px }
 }
 /* <<< 폰 글자 크기 */
+.sheet .acct + .acct { margin-top: 12px }
+.appver .btn { justify-self: start }

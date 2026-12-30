@@ -92,10 +92,8 @@
   }
   /* 지금 주차를 시작한 날 고치기 (예: 앱에서 누른 날과 실제로 시작한 날이 다를 때) */
   function cdStart(n, v) {
-    const c = course(); if (!c || c.done || c.week !== n || !isDate(v)) { render(); return; }
-    const prev = Object.keys(c.hist).map(Number).filter(k => k < n).sort((a, b) => b - a)[0];
-    if (prev && c.hist[prev].d > v) { toast(`${prev}주차 시작일(${fdate(c.hist[prev].d)})보다 앞설 수 없어요`); render(); return; }
-    c.hist[n] = { d: v, ts: 0 }; setCourse(c); render(); toast(`${n}주차 시작일을 ${fdate(v)}로 바꿨어요`);
+    const c = course(); if (!c || c.done || !isDate(v)) { render(); return; }
+    c.hist[1] = { d: v, ts: 0 }; setCourse(c); render(); toast(`1주차 시작일을 ${fdate(v)}로 바꿨어요. 날짜가 모두 이날부터 이어져요`);
   }
   function setPN(k, t) { S.pn[k] = { t, u: Date.now() }; clearTimeout(pnTimer); pnTimer = setTimeout(() => { saveLocal(); push('p_' + k); }, 500); }
 
@@ -443,18 +441,34 @@
   const cdKey = n => '_cd' + n;
   const cdGet = n => { const t = (S.pn[cdKey(n)] && S.pn[cdKey(n)].t) || ''; return Array.from({ length: 7 }, (_, k) => t[k] === '1'); };
   const cdCount = n => cdGet(n).filter(Boolean).length;
-  function weekStart(c, n) {
+  // 1주차 시작일. 날짜는 여기서부터 달력처럼 7일씩 쭉 이어짐 (주차를 늦게 넘겨도 날짜는 밀리지 않음)
+  function anchorD(c) {
     if (!c || old8(c)) return '';
-    if (c.hist[n]) return c.hist[n].d;
-    if (!c.done && n > c.week && c.hist[c.week]) return addD(c.hist[c.week].d, 7 * (n - c.week));
-    return '';
+    if (c.hist[1]) return c.hist[1].d;
+    const k = Object.keys(c.hist).map(Number).sort((a, b) => a - b)[0];
+    return k ? addD(c.hist[k].d, -7 * (k - 1)) : '';
   }
-  function checkRow(c, n) {
-    const on = cdGet(n), d0 = weekStart(c, n), td = today(), cnt = on.filter(Boolean).length;
-    return `<div class="cdays"><p class="small"><b>매일 체크</b> <span class="mute"><b class="cdn" data-cdn="${n}">${cnt}</b> / 7일</span></p><div class="cdbox">${on.map((v, k) => {
-      const d = d0 ? addD(d0, k) : '', [, m, dd] = d ? d.split('-').map(Number) : [];
-      return `<label class="cd${v ? ' on' : ''}${d === td ? ' td' : ''}"><input type="checkbox" data-cday="${n}" data-k="${k}"${v ? ' checked' : ''} aria-label="${n}주차 ${k + 1}일째${d ? ' ' + fdate(d) : ''}"><b>${k + 1}일</b><small>${d ? `${m}/${dd} ${wd(d)}` : '&nbsp;'}</small></label>`;
+  const weekStart = (c, n) => { const a = anchorD(c); return a ? addD(a, 7 * (n - 1)) : ''; };
+  // 1주차를 시작한 해의 마지막 날까지 (48주가 끝난 뒤 남은 날은 ‘연말까지’ 칸으로)
+  const yearEnd = c => { const a = anchorD(c); return a ? a.slice(0, 4) + '-12-31' : ''; };
+  function checkRow(c, n, end) {
+    const on = cdGet(n), d0 = weekStart(c, n), td = today();
+    const days = on.map((v, k) => [v, k, d0 ? addD(d0, k) : '']).filter(([, , d]) => !end || !d || d <= end);
+    const cnt = days.filter(([v]) => v).length;
+    return `<div class="cdays"><p class="small"><b>매일 체크</b> <span class="mute"><b class="cdn" data-cdn="${n}">${cnt}</b> / ${days.length}일${d0 ? ` · ${md(d0)}–${md(days[days.length - 1][2])}` : ''}</span></p><div class="cdbox">${days.map(([v, k, d]) => {
+      const [, m, dd] = d ? d.split('-').map(Number) : [];
+      return `<label class="cd${v ? ' on' : ''}${d === td ? ' td' : ''}"><input type="checkbox" data-cday="${n}" data-k="${k}"${v ? ' checked' : ''} aria-label="${d ? fdate(d) : `${n}주차 ${k + 1}일째`}"><b>${d ? `${m}/${dd}` : `${k + 1}일`}</b><small>${d ? wd(d) : '&nbsp;'}</small></label>`;
     }).join('')}</div></div>`;
+  }
+  // 48주 뒤 그해 마지막 날까지 남은 날: 49주차부터 같은 방식으로 체크
+  function extraWeeks(c) {
+    const end = yearEnd(c); if (!end) return '';
+    const ns = []; for (let n = NW() + 1; weekStart(c, n) <= end; n++) ns.push(n);
+    if (!ns.length) return '';
+    const did = ns.reduce((a, n) => a + cdCount(n), 0);
+    return `<details class="phase"><summary><span class="pn">+</span><span class="wt"><b>연말까지 이어 가기</b><small>${md(weekStart(c, ns[0]))}–${md(end)} · 자유 연습</small></span>${did ? `<span class="tag">✓ ${did}일</span>` : ''}</summary>
+      <p class="pd">48주 과정이 끝난 뒤 그해 마지막 날까지 남은 날이에요. 47주차에 짠 나만의 일과를 이어 가며 체크해 보세요.</p>
+      <div class="wks">${ns.map(n => `<div class="wk card"><div class="wb" style="padding-top:14px">${checkRow(c, n, end)}</div></div>`).join('')}</div></details>`;
   }
   const planBtn = (g, m, note, done, q) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"${q ? ` data-q="${q}"` : ''}><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
   const pchip = ([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분${note ? ' · ' + esc(note) : ''}</span>`;
@@ -484,13 +498,14 @@
       const did = c ? ns.filter(n => c.hist[n] && (c.done || n < c.week)).length : 0;
       return `<details class="phase"${open ? ' open' : ''}><summary><span class="pn">${p.n}단계</span><span class="wt"><b>${esc(p.t)}</b><small>${p.from}–${p.to}주 · 하루 ${esc(p.mins)}</small></span>${did ? `<span class="tag">${did} / ${ns.length}주</span>` : ''}</summary>
         <p class="pd">${esc(p.d)}</p><div class="wks">${ns.map(n => weekCard(c, n)).join('')}</div></details>`;
-    }).join('')}</div>`;
+    }).join('')}${extraWeeks(c)}</div>`;
   }
   function courseHTML() {
     const C = MED.COURSE, c = course(), N = NW();
     const basis = `<details class="why cbasis"><summary>이 과정은 어떻게 짰나요 · 근거</summary>${C.basis.map(([h, t, ids]) => `<div><b>${h}</b><p>${esc(t)}</p><p class="src1">출처 ${[].concat(ids).map(refA).join(' · ')}</p></div>`).join('')}<p class="hint">${esc(C.note)}</p></details>`;
     if (!c) return `<div class="card cintro"><h2>${N}주 명상 과정</h2><p>${esc(C.intro)}</p>
-        <div class="row"><button class="btn pri" data-act="cstart">오늘부터 1주차 시작</button><span class="small mute">명상을 해 본 적이 있다면 아래에서 원하는 단계나 주차부터 시작해도 돼요.</span></div>${basis}</div>
+        <div class="row cstartd"><label for="cstart-d" class="small mute">1주차 시작일</label><input type="date" id="cstart-d" value="${today()}"><button class="btn pri" data-act="cstart" data-pick="1">이날부터 시작</button></div>
+        <p class="small mute">이미 지난 날짜를 고르면 그날부터 지금까지 지난 주를 건너 오늘이 속한 주차부터 이어져요. 명상을 해 본 적이 있다면 아래에서 원하는 단계나 주차부터 시작해도 돼요.</p>${basis}</div>
       <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(null)}`;
     if (old8(c)) return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 1단계 마침</span><h2>8주 과정을 마쳤어요</h2>
         <p>명상 과정이 ${N}주로 늘었어요. 마친 8주는 1단계가 되었고, 이어서 2단계 9주차부터 시작할 수 있어요. 지금까지의 기록과 돌아보기는 그대로 남아요.</p>
@@ -506,8 +521,8 @@
     }
     const n = c.week, w = CWK(n), ph = PH(n), nph = n === ph.to && n < N ? PH(n + 1) : null, st = weekStat(c, n), key = cwKey(c, n);
     return `<div class="card cnow">
-        <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(c.hist[n].d)}부터</span></div>
-        <div class="cstartd"><label for="cs-${n}" class="small mute">이번 주를 시작한 날</label><input type="date" id="cs-${n}" data-cstartd="${n}" value="${c.hist[n].d}"></div>
+        <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(weekStart(c, n))}부터</span></div>
+        <div class="cstartd"><label for="cs-1" class="small mute">1주차 시작일</label><input type="date" id="cs-1" data-cstartd="1" value="${anchorD(c)}"></div>
         <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
         <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
         <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
@@ -926,7 +941,10 @@
     /* 로그인과 내 계정: 웹사이트용 앱에서만 */
     account(l) {
       const u = CLOUD && CLOUD.user, d = l.d;
-      if (u) return { title: '내 계정', narrow: true, body: acctCard(), foot: '<button class="btn" data-act="close">닫기</button>' };
+      const upd = window.PWA ? `<section class="acct appver" aria-label="앱 버전"><div class="at"><b>앱 버전</b><span class="small mute">${esc(window.PWA.ver)}</span></div>
+        <p class="small mute">새 버전이 나왔는지 확인하고, 있으면 바로 최신 버전으로 다시 열어요. 기록은 그대로 남아요.</p>
+        <button class="btn lime sm" data-act="appupdate">업데이트</button></section>` : '';
+      if (u) return { title: '내 계정', narrow: true, body: acctCard() + upd, foot: '<button class="btn" data-act="close">닫기</button>' };
       return { title: '로그인', narrow: true, body: '<p>로그인이 필요해요.</p>' };
     },
     sources() {
@@ -1346,8 +1364,14 @@
     gopick: d => { const g = MED.byId(d.v); if (!g) return; U.mt = 'do'; U.gfam = null; if (readyIdle()) { U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; TM.cq = null; tmSave(); } render(); window.scrollTo(0, 0); },
     coursego: d => courseGo(d.g, d.m, d.q),
     cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m, d.q); },
-    cstart: () => {
-      const go = () => { setCourse({ r: Date.now().toString(36), week: 1, hist: { 1: { d: today(), ts: Date.now() } } }); render(); window.scrollTo(0, 0); toast(`${NW()}주 과정 1주차를 시작했어요`); };
+    cstart: d => {
+      const el = d && d.pick ? $('#cstart-d') : null, v = el && isDate(el.value) ? el.value : today();
+      const go = () => {
+        const days = Math.round((parse(today()) - parse(v)) / 864e5), wk = days > 0 ? Math.min(NW(), Math.floor(days / 7) + 1) : 1, hist = {};
+        for (let k = 1; k <= wk; k++) hist[k] = { d: addD(v, 7 * (k - 1)), ts: k === 1 && v === today() ? Date.now() : 0 };
+        setCourse({ r: Date.now().toString(36), week: wk, hist }); render(); window.scrollTo(0, 0);
+        toast(wk > 1 ? `${fdate(v)}부터 시작해 ${wk}주차로 이어 가요` : `${NW()}주 과정 1주차를 시작했어요`);
+      };
       const c = course(); if (c && !c.done) ask('처음부터 다시', '지금 과정을 닫고 1주차부터 다시 시작할까요? 명상 기록과 돌아보기 글은 지우지 않아요.', '다시 시작', go); else go();
     },
     cjump: d => {
@@ -1420,6 +1444,14 @@
       while (L.length) closeL(); await CLOUD.signOut(); toast('로그아웃했어요');
     },
     pwainstall: () => { if (window.PWA) window.PWA.install(); },
+    appupdate: async (d, i, b) => {
+      if (!window.PWA) return;
+      if (b) { b.disabled = true; b.textContent = '확인하는 중…'; }
+      const r = await window.PWA.update();
+      if (r === 'go') { if (b) b.textContent = '새 버전으로 여는 중…'; return; }
+      if (b) { b.disabled = false; b.textContent = '업데이트'; }
+      toast(r === 'same' ? '이미 최신 버전이에요' : '인터넷에 연결된 뒤 다시 눌러 주세요');
+    },
     pwahide: () => { if (window.PWA) window.PWA.hide(); render(); },
     /* 백업 */
     export: async () => {

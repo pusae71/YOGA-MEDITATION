@@ -11,9 +11,7 @@
     if (mine === 'dev' || shown || !navigator.onLine || Date.now() - last < 60000) return;
     last = Date.now();
     try {
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      const v = (await r.json()).v;
+      const v = await latest();
       if (v && v !== mine) show(v);
     } catch (e) { /* 오프라인 등: 다음에 다시 */ }
   }
@@ -23,12 +21,18 @@
     d.className = 'upd'; d.setAttribute('role', 'status');
     d.innerHTML = '<span>새 버전이 나왔어요</span><button class="btn lime sm" type="button">업데이트</button>';
     const b = d.querySelector('button');
-    b.addEventListener('click', async () => {
-      b.disabled = true; b.textContent = '여는 중…';
-      try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* 그대로 다시 열기 */ }
-      location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
-    });
+    b.addEventListener('click', () => { b.disabled = true; b.textContent = '여는 중…'; apply(v); });
     document.body.appendChild(d);
+  }
+  async function latest() {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('version ' + r.status);
+    return (await r.json()).v || '';
+  }
+  // 버전을 붙인 주소로 다시 열어, 브라우저·CDN에 남은 예전 파일 대신 새 파일을 받음
+  async function apply(v) {
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* 그대로 다시 열기 */ }
+    location.replace(location.pathname + '?v=' + encodeURIComponent(v || Date.now().toString(36)) + location.hash);
   }
   setTimeout(check, 3000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
@@ -45,6 +49,17 @@
     ? '<ol class="pwasteps"><li>Safari 아래쪽의 공유 버튼(네모에 위 화살표)을 눌러요.</li><li>“홈 화면에 추가”를 골라요.</li><li>오른쪽 위 “추가”를 누르면 앱처럼 열려요.</li></ol>'
     : '<ol class="pwasteps"><li>Chrome 오른쪽 위 ⋮ 메뉴를 눌러요.</li><li>“홈 화면에 추가” 또는 “앱 설치”를 골라요.</li></ol>';
   window.PWA = {
+    ver: mine,
+    /* ‘내 계정’의 업데이트 버튼: 서버의 최신 버전을 확인해 새 버전이면 바로 다시 열고,
+       이미 최신이면 'same', 인터넷이 없거나 확인하지 못하면 'off'를 돌려줌 */
+    async update() {
+      if (!navigator.onLine) return 'off';
+      let v = '';
+      try { v = await latest(); } catch (e) { return 'off'; }
+      if (v && v === mine) return 'same';
+      await apply(v);
+      return 'go';
+    },
     hint() {
       if (standalone() || hidden()) return '';
       return `<div class="pwahint"><div><b>휴대폰 홈 화면에 추가하기</b><span>앱처럼 바로 열고, 인터넷이 없어도 기록을 볼 수 있어요.</span></div>
