@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yoga &amp; Meditation</title>
+<meta name="claude:search" content="요가 수련 일지와 독서 노트를 함께 쓰는 한국어 개인용 웹앱입니다. 수련을 마친 뒤 날짜별로 시간, 수업, 선생님, 그림으로 고른 아사나 순서와 메모를 남기고, 읽은 책에 쪽수와 옮긴 문장, 요약, 질문을 적습니다. Light on Yoga 항목 번호로 정리한 아사나 200개 목록, 요가 경전과 명상 연구를 참고한 명상 가이드(호흡 세기, 느린 호흡, 몸 훑기, 소리, 자애 등), 요가의 여덟 단계 순서를 따르는 8주 명상 과정, 단계 안내·호흡 원·싱잉볼 알람이 있는 타이머가 들어 있습니다. 따뜻한 흰 바탕에 남색 글자, 연두색 선택 표시의 차분한 화면으로, 요가 다이어리나 수련 기록장과 비슷합니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fbfaf6">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="요가·명상">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="메뉴">
+    <button class="brand" data-act="go" data-v="home"><b>Yoga &amp; Meditation</b></button>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">
+      <button data-act="open" data-t="account" data-acct hidden>로그인</button>
+      <button data-act="open" data-t="qr">휴대폰으로 열기 (QR)</button>
+      <button data-act="open" data-t="backup">백업과 복원</button>
+      <button data-act="open" data-t="sources">출처와 자료 기준</button>
+      <div class="sync" id="sync1" aria-live="polite"><i></i>이 브라우저에 저장</div>
+    </div>
+  </aside>
+  <div>
+    <header class="top">
+      <button class="brand" data-act="go" data-v="home"><b>Yoga &amp; Meditation</b></button>
+      <span class="mores"><button class="more" data-act="open" data-t="account" data-acct hidden>로그인</button><button class="more" data-act="open" data-t="qr">QR</button><button class="more" data-act="open" data-t="backup">백업</button></span>
+    </header>
+    <main id="main" tabindex="-1">
+      <p class="mute">불러오는 중…</p>
+    </main>
+  </div>
+</div>
+<nav class="bnav" id="bnav" aria-label="메뉴"></nav>
+<div id="layers"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="figures.js"></script>
+<script src="meditation.js"></script>
+<script src="qrcode.js"></script>
+<script src="supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="pwa.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

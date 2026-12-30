@@ -1,0 +1,1426 @@
+/* Yoga & Meditation
+   화면: 홈 · 수련 일지 · 독서 노트 · 아사나 · 명상
+   저장: 이 브라우저(localStorage)에 자동 저장 + Claude 계정에 로그인되어 있으면 개인 공간(data/users/<id>)에 동기화 */
+{
+  'use strict';
+
+  /* ---------- 작은 도구 ---------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const p2 = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(parse(s).getTime());
+  const today = () => ymd(new Date());
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const wd = s => WD[parse(s).getDay()];
+  const md = s => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const fdate = s => `${md(s)} ${wd(s)}요일`;
+  const fdateY = s => `${parse(s).getFullYear()}년 ${fdate(s)}`;
+  const sdate = s => (parse(s).getFullYear() !== new Date().getFullYear() ? parse(s).getFullYear() + '년 ' : '') + `${md(s)} (${wd(s)})`;
+  const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const mon = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+  const norm = s => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[\s\-_.·,()'’"]/g, '');
+  const fdur = sec => { sec = Math.round(+sec || 0); const m = Math.floor(sec / 60), s = sec % 60; return m && s ? `${m}분 ${s}초` : m ? `${m}분` : `${s}초`; };
+  const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
+  const tr = v => String(v ?? '').trim();
+  const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0);
+  const byDateAsc = (a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0);
+
+  const sv = (d, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    cal: sv('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    book: sv('<path d="M4 5.5c2.5-1 5.5-1 8 .8v13c-2.5-1.8-5.5-1.8-8-.8zM20 5.5c-2.5-1-5.5-1-8 .8v13c2.5-1.8 5.5-1.8 8-.8z"/>'),
+    pose: sv('<path d="M12 5c2.6 2.6 3.4 5.4 3.4 7.6 0 2.6-1.4 4.6-3.4 5.9-2-1.3-3.4-3.3-3.4-5.9C8.6 10.4 9.4 7.6 12 5zM15.4 10.2c1.6-1.1 3.5-1.6 5.6-1.6 0 5.4-3.6 9.6-9 9.9M8.6 10.2C7 9.1 5.1 8.6 3 8.6c0 5.4 3.6 9.6 9 9.9"/>'),
+    med: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/>'),
+    star: sv('<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>'),
+    starF: sv('<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>', 1),
+    zoom: sv('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/>'),
+    x: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+    left: sv('<path d="M15 18l-6-6 6-6"/>'),
+    right: sv('<path d="M9 6l6 6-6 6"/>'),
+    plus: sv('<path d="M12 5v14M5 12h14"/>'),
+    search: sv('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>')
+  };
+
+  /* ---------- 저장소 ---------- */
+  const KEY = 'yogastudy.v1', TKEY = 'yogastudy.timer';
+  const KINDS = ['yoga', 'med', 'books', 'notes', 'custom'];
+  const blank = () => ({ v: 1, yoga: [], med: [], books: [], notes: [], custom: [], fav: {}, pn: {}, tomb: {} });
+  function tidy(o) {
+    const s = Object.assign(blank(), o && typeof o === 'object' ? o : {});
+    KINDS.forEach(k => { if (!Array.isArray(s[k])) s[k] = []; s[k] = s[k].filter(r => r && typeof r === 'object' && r.id); });
+    ['fav', 'pn', 'tomb'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+    return s;
+  }
+  let S = blank(), canStore = true;
+  try { const raw = localStorage.getItem(KEY); if (raw) S = tidy(JSON.parse(raw)); } catch (e) { canStore = false; }
+
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); canStore = true; } catch (e) { canStore = false; }
+    syncLabel();
+  }
+  const get = (k, id) => S[k].find(r => r.id === id);
+  function put(k, r, quiet) {
+    const now = Date.now();
+    r.updatedAt = now; r.createdAt = r.createdAt || now;
+    const i = S[k].findIndex(x => x.id === r.id);
+    if (i < 0) S[k].push(r); else S[k][i] = r;
+    delete S.tomb[r.id];
+    if (!quiet) { saveLocal(); push(r.id); }
+    return r;
+  }
+  function del(k, id, quiet) {
+    S[k] = S[k].filter(x => x.id !== id);
+    S.tomb[id] = { k, u: Date.now() };
+    if (!quiet) { saveLocal(); push(id); }
+  }
+  const isFav = k => !!(S.fav[k] && S.fav[k].on);
+  function setFav(k, on) { S.fav[k] = { on, u: Date.now() }; saveLocal(); push('f_' + k); }
+  let pnTimer = 0;
+  function setPN(k, t) { S.pn[k] = { t, u: Date.now() }; clearTimeout(pnTimer); pnTimer = setTimeout(() => { saveLocal(); push('p_' + k); }, 500); }
+
+  /* ---------- 자세 ---------- */
+  const PBY = {};
+  POSES.forEach(p => { PBY[p.key] = p; p.hay = norm([p.no, p.n, p.roman, p.ko, ...p.aliases].join('|')); });
+  function pz(key) {
+    if (PBY[key]) return PBY[key];
+    const c = get('custom', key);
+    if (c && c.link && PBY[c.link]) return PBY[c.link];
+    if (c) return { key: c.id, ko: c.ko, roman: c.roman || '', aliases: [], kind: '내 자세', custom: true, no: '', sub: '', hay: norm([c.ko, c.roman].join('|')) };
+    return { key, ko: '목록에 없는 자세', roman: String(key), aliases: [], kind: '내 자세', custom: true, missing: true, no: '', sub: '', hay: '' };
+  }
+  const canon = key => { const c = get('custom', key); return c && c.link && PBY[c.link] ? c.link : key; };
+  const allP = () => POSES.concat(S.custom.filter(c => !(c.link && PBY[c.link])).map(c => pz(c.id)));
+  /* 자세 그림: 번호가 같은 파일을 보여 줘요. 목록에서는 화면 가까이 왔을 때 불러오고, 못 불러오면 앱이 그린 그림으로 대신해요. */
+  const flabel = p => esc(`${p.ko} (${p.roman}) 자세 그림`);
+  const img = (p, eager) => `<img class="pimg" src="${esc(poseImg(p))}" alt="${flabel(p)}" width="512" height="512" decoding="async"${eager ? '' : ' loading="lazy"'} draggable="false" data-n="${p.n}">`;
+  document.addEventListener('error', e => {
+    const t = e.target; if (!t || !t.matches || !t.matches('img.pimg')) return;
+    if (FIG.has(+t.dataset.n)) t.outerHTML = FIG.svg(+t.dataset.n, esc(t.alt)); else t.outerHTML = '<span class="ph">그림을 불러오지 못했어요</span>';
+  }, true);
+  const fig = p => p.n ? img(p)
+    : `<span class="ph" role="img" aria-label="${esc(p.ko)}: 내가 추가한 자세">내가 추가한 자세</span>`;
+  const plabel = p => p.custom ? '내 자세' : `LOY ${p.no}`;
+  function recentKeys() {
+    const seen = new Set(), out = [];
+    [...S.yoga].sort(byDateDesc).forEach(r => (r.poses || []).forEach(x => { const k = canon(x.k); if (!seen.has(k)) { seen.add(k); out.push(k); } }));
+    return out;
+  }
+  const favKeys = () => Object.keys(S.fav).filter(isFav);
+  function poseList(tab, q, sort) {
+    const nq = norm(q);
+    let list = nq ? allP() : tab === 'recent' ? recentKeys().map(pz) : tab === 'fav' ? favKeys().map(pz) : allP();
+    if (nq) { const lk = {}; S.custom.forEach(c => { if (c.link) lk[c.link] = (lk[c.link] || '') + '|' + norm(c.ko); }); list = list.filter(p => ((p.hay || '') + (lk[p.key] || '')).includes(nq)); }
+    const n = p => p.n || 9999;
+    if (sort === 'abc') return [...list].sort((a, b) => a.ko.localeCompare(b.ko, 'ko') || n(a) - n(b));
+    if (sort === 'recent' && tab === 'recent' && !nq) return list;
+    return [...list].sort((a, b) => n(a) - n(b) || a.ko.localeCompare(b.ko, 'ko'));
+  }
+  function addCustom(name) {
+    const c = put('custom', { id: 'USR-' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5), ko: tr(name), roman: '', link: null });
+    return c.id;
+  }
+
+  /* ---------- 화면 상태 ---------- */
+  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', hl: null };
+  const L = []; // 열린 시트들
+  /* QR에 넣을 주소: 웹사이트로 올렸으면 그 주소, 아니면 Claude의 앱 주소 */
+  const APPURL = window.CLOUD ? location.origin + location.pathname : 'https://claude.ai/artifact/CuZRAfvcEhUCT3MXEz1jwM';
+  const VIEWS = { home: '', journal: 'journal', books: 'books', asanas: 'asanas', meditation: 'meditation' };
+  const MENU = [['journal', '수련 일지', IC.cal], ['books', '독서 노트', IC.book], ['asanas', '아사나', IC.pose], ['meditation', '명상', IC.med]];
+  const MTYPE = Object.fromEntries([...MED.G.map(g => [g.id, g.name]), ['etc', '기타']]);
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ---------- 공통 조각 ---------- */
+  function counts() { const c = {}; S.yoga.forEach(r => c[r.date] = (c[r.date] || 0) + 1); S.med.forEach(r => c[r.date] = (c[r.date] || 0) + 1); return c; }
+  function weekHTML(start, sel, act) {
+    const c = counts(), t = today();
+    return `<div class="week" role="group" aria-label="${md(start)}부터 일주일">${[0, 1, 2, 3, 4, 5, 6].map(k => {
+      const ds = addD(start, k), n = c[ds] || 0;
+      return `<button class="day${ds === t ? ' today' : ''}${ds === sel ? ' sel' : ''}${k === 6 ? ' sun' : ''}" data-act="${act}" data-date="${ds}" aria-pressed="${ds === sel}" aria-label="${fdate(ds)}${ds === t ? ', 오늘' : ''}${n ? `, 기록 ${n}개` : ''}"><span class="w">${wd(ds)}</span><span class="d">${parse(ds).getDate()}</span><span class="c">${n ? `<i></i>${n}` : ''}</span></button>`;
+    }).join('')}</div>`;
+  }
+  function dayTotals(date) {
+    const ys = S.yoga.filter(r => r.date === date), ms = S.med.filter(m => m.date === date);
+    const yMin = ys.reduce((a, r) => a + (+r.minutes || 0), 0);
+    const mSec = ms.reduce((a, m) => a + (+m.sec || 0), 0);
+    const inc = ms.filter(m => m.inPractice && m.practiceId && ys.some(y => y.id === m.practiceId)).reduce((a, m) => a + (+m.sec || 0), 0);
+    return { ys, ms, yMin, mSec, inc, total: Math.round(yMin + (mSec - inc) / 60) };
+  }
+  function stripHTML(poses) {
+    return `<div class="strip">${poses.map((x, n) => { const p = pz(x.k); return `<button class="sp" data-act="pose" data-key="${esc(p.key)}" aria-label="${n + 1}번째 ${esc(p.ko)} 자세 보기"><span class="fg">${fig(p)}<em>${n + 1}</em></span><b>${esc(p.ko)}</b><small>${plabel(p)}</small></button>`; }).join('')}</div>`;
+  }
+  function yCard(r) {
+    const meds = S.med.filter(m => m.practiceId === r.id);
+    const notes = S.notes.filter(n => (n.practices || []).includes(r.id));
+    const meta = [r.minutes ? `<b>${esc(r.minutes)}분</b>` : '', r.title && `<b>${esc(r.title)}</b>`, r.place && esc(r.place), r.teacher && `${esc(r.teacher)} 선생님`].filter(Boolean);
+    return `<article class="card rec" id="r-${esc(r.id)}">
+      <div class="rh"><div class="meta"><span class="tag lime">요가</span>${meta.join('<span aria-hidden="true">·</span>') || '<span>수련 기록</span>'}</div>
+      <div class="row"><button class="btn sm ghost" data-act="editrec" data-k="yoga" data-id="${esc(r.id)}">고치기</button><button class="btn sm ghost warn" data-act="delrec" data-k="yoga" data-id="${esc(r.id)}">삭제</button></div></div>
+      ${(r.poses || []).length ? stripHTML(r.poses) : ''}
+      ${r.memo ? `<p class="memo">${esc(r.memo)}</p>` : ''}
+      ${meds.length || notes.length ? `<div class="links">${meds.map(m => `<button class="chip" data-act="editrec" data-k="med" data-id="${esc(m.id)}">명상 ${fdur(m.sec)} · ${MTYPE[m.type] || '명상'}${m.inPractice ? ' · 수련 시간에 포함' : ''}</button>`).join('')}${notes.map(n => { const b = get('books', n.bookId); return `<button class="chip" data-act="book" data-id="${esc(n.bookId)}" data-note="${esc(n.id)}">『${esc(b ? b.title : '책')}』${n.loc ? ' ' + esc(n.loc) : ''} 메모</button>`; }).join('')}</div>` : ''}
+      <div class="row"><button class="btn sm" data-act="linkmed" data-id="${esc(r.id)}">${IC.plus}명상 연결</button><button class="btn sm" data-act="linknote" data-id="${esc(r.id)}">${IC.plus}책 메모 연결</button></div>
+    </article>`;
+  }
+  function mCard(m, withDate) {
+    const y = m.practiceId && get('yoga', m.practiceId);
+    const meta = [`<b>${fdur(m.sec)}</b>`, esc(MTYPE[m.type] || '명상'), m.focus && `집중 대상: ${esc(m.focus)}`].filter(Boolean);
+    return `<article class="card rec" id="r-${esc(m.id)}">
+      <div class="rh"><div class="meta"><span class="tag">명상</span>${withDate ? `<b>${sdate(m.date)}</b>` : ''}${meta.join('<span aria-hidden="true">·</span>')}</div>
+      <div class="row"><button class="btn sm ghost" data-act="editrec" data-k="med" data-id="${esc(m.id)}">고치기</button><button class="btn sm ghost warn" data-act="delrec" data-k="med" data-id="${esc(m.id)}">삭제</button></div></div>
+      ${m.memo ? `<p class="memo">${esc(m.memo)}</p>` : ''}
+      ${y ? `<div class="links"><button class="chip" data-act="jump" data-date="${esc(y.date)}" data-id="${esc(y.id)}">${esc(y.title || '요가 수련')}과 연결${m.inPractice ? ' · 수련 시간에 포함' : ' · 따로 더함'}</button></div>` : ''}
+    </article>`;
+  }
+  function nCard(n, showBook) {
+    const b = get('books', n.bookId);
+    const ps = (n.poses || []).map(k => pz(k)), ys = (n.practices || []).map(id => get('yoga', id)).filter(Boolean);
+    return `<article class="card nt" id="n-${esc(n.id)}">
+      <div class="nh"><div class="row">${showBook && b ? `<button class="chip" data-act="book" data-id="${esc(b.id)}">『${esc(b.title)}』</button>` : ''}<b>${n.date ? sdate(n.date) : '날짜 없음'}</b>${n.loc ? `<span>${esc(n.loc)}</span>` : ''}</div>
+      <div class="row"><button class="btn sm ghost" data-act="editnote" data-id="${esc(n.id)}">고치기</button><button class="btn sm ghost warn" data-act="delnote" data-id="${esc(n.id)}">삭제</button></div></div>
+      ${n.quote ? `<div class="blk"><span>옮긴 문장</span><blockquote>${esc(n.quote)}</blockquote></div>` : ''}
+      ${n.summary ? `<div class="blk"><span>내 말로 쓴 요약</span><p class="tx">${esc(n.summary)}</p></div>` : ''}
+      ${n.question ? `<div class="blk"><span>수련에서 떠오른 질문</span><p class="tx">${esc(n.question)}</p></div>` : ''}
+      ${ps.length || ys.length ? `<div class="links">${ps.map(p => `<button class="chip" data-act="pose" data-key="${esc(p.key)}">${esc(p.ko)} <span class="mute">${plabel(p)}</span></button>`).join('')}${ys.map(y => `<button class="chip" data-act="jump" data-date="${esc(y.date)}" data-id="${esc(y.id)}">${sdate(y.date)} 수련${y.title ? ' · ' + esc(y.title) : ''}</button>`).join('')}</div>` : ''}
+    </article>`;
+  }
+  function miniRec(r, kind) {
+    if (kind === 'yoga') {
+      const names = (r.poses || []).slice(0, 4).map(x => pz(x.k).ko).join(' → ');
+      return `<button class="card mini" data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="mt">${sdate(r.date)} · 요가${r.minutes ? ' ' + esc(r.minutes) + '분' : ''}${r.title ? ' · ' + esc(r.title) : ''}</span><span class="mb">${esc(r.memo || names || '수련 기록')}</span></button>`;
+    }
+    return `<button class="card mini" data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="mt">${sdate(r.date)} · 명상 ${fdur(r.sec)} · ${MTYPE[r.type] || ''}</span><span class="mb">${esc(r.memo || r.focus || '명상 기록')}</span></button>`;
+  }
+
+  /* ---------- 아사나 카드와 고르기 ---------- */
+  function card(p, mode, order) {
+    const on = order && order.length;
+    const extra = [p.kind === '무드라' ? '무드라' : '', p.sub || (p.aliases || []).filter(a => !/^도판 /.test(a)).slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+    const k = esc(p.key), fav = isFav(p.key);
+    const mainAct = mode === 'browse' ? 'pose' : 'pick';
+    const selLabel = mode === 'browse' ? '오늘 수련에 추가' : mode === 'note' ? (on ? '연결 해제' : '연결') : mode === 'one' ? '이 동작 고르기' : (on ? '한 번 더 추가' : '선택');
+    return `<div class="pc${on ? ' on' : ''}" data-key="${k}">
+      <button class="main" data-act="${mainAct}" data-key="${k}" aria-label="${esc(p.ko)} ${mode === 'browse' ? '자세히 보기' : '선택'}${on ? `, 선택 순서 ${order.join(', ')}` : ''}"><span class="fg">${fig(p)}</span><span class="no">${plabel(p)}</span><b>${esc(p.ko)}</b>${p.roman ? `<i>${esc(p.roman)}</i>` : ''}${extra ? `<small>${esc(extra)}</small>` : ''}</button>
+      ${on ? `<span class="ord" aria-hidden="true">${order.map(n => `<span>${esc(n)}</span>`).join('')}</span>` : ''}
+      <button class="ic zoom" data-act="pose" data-key="${k}" aria-label="${esc(p.ko)} 그림 크게 보기">${IC.zoom}</button>
+      <button class="ic star" data-act="fav" data-key="${k}" aria-pressed="${fav}" aria-label="${esc(p.ko)} 즐겨찾기">${fav ? IC.starF : IC.star}</button>
+      <button class="sel" data-act="${mode === 'browse' ? 'addtoday' : 'pick'}" data-key="${k}">${selLabel}</button>
+    </div>`;
+  }
+  function tabsHTML(tab, sort, q, scope) {
+    const rc = recentKeys().length, fc = favKeys().length;
+    const tabs = [['recent', `최근 수련한 자세${rc ? ' ' + rc : ''}`], ['fav', `즐겨찾기${fc ? ' ' + fc : ''}`], ['all', '전체 200개']];
+    const sorts = [['num', '번호순'], ['abc', '가나다순']].concat(tab === 'recent' ? [['recent', '최근순']] : []);
+    return `<div class="row" style="justify-content:space-between">
+      <div class="seg" role="group" aria-label="자세 목록">${tabs.map(([v, t]) => `<button data-act="${scope}tab" data-v="${v}" aria-pressed="${!q && tab === v}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="정렬">${sorts.map(([v, t]) => `<button data-act="${scope}sort" data-v="${v}" aria-pressed="${sort === v}">${t}</button>`).join('')}</div></div>`;
+  }
+  function gridHTML(list, mode, orderOf, q) {
+    const nq = tr(q);
+    const exact = nq && allP().some(p => [p.ko, p.roman, ...(p.aliases || [])].some(x => norm(x) === norm(nq)));
+    const add = nq && !exact ? `<button class="card empty" data-act="addcustom" data-name="${esc(nq)}" style="text-align:center">‘${esc(nq)}’ 이름으로 내 자세 추가<br><span class="small mute">다음에도 목록에서 고를 수 있어요</span></button>` : '';
+    if (!list.length) return `${nq ? `<p class="empty" style="grid-column:1/-1">‘${esc(nq)}’와 맞는 자세가 없어요.</p>` : `<p class="empty" style="grid-column:1/-1">아직 여기에 담긴 자세가 없어요.</p>`}${add}`;
+    return list.map(p => card(p, mode, orderOf ? orderOf(p.key) : null)).join('') + add;
+  }
+  /* 시트 안의 고르기: rec(순서 있는 선택), note(연결 집합), one(하나 고르기) */
+  function pickOrder(l, key) {
+    if (l.t === 'rec') return l.d.poses.map((x, n) => canon(x.k) === key ? n + 1 : 0).filter(Boolean);
+    if (l.t === 'note') return l.d.poses.map(canon).includes(key) ? ['✓'] : [];
+    return [];
+  }
+  function pickerTools(l) {
+    const pk = l.d.pk;
+    return `<label class="search"><span class="sr">자세 검색</span>${IC.search}<input type="search" data-pq="1" value="${esc(pk.q)}" placeholder="이름, 별칭, 번호로 찾기 (예: 다운독, 033)" autocomplete="off"></label>
+      ${tabsHTML(pk.tab, pk.sort, pk.q, 'p')}${pk.q ? `<p class="small mute">전체 목록에서 찾은 결과예요. 고른 자세는 검색어를 바꿔도 그대로 남아요.</p>` : ''}`;
+  }
+  function pickerGrid(l) {
+    const pk = l.d.pk, mode = l.t === 'rec' ? 'pick' : l.t;
+    return gridHTML(poseList(pk.tab, pk.q, pk.sort), mode, k => pickOrder(l, k), pk.q);
+  }
+  function trayHTML(l) {
+    if (l.t === 'rec') {
+      const ps = l.d.poses;
+      return `<div class="th"><span>고른 순서 <b>${ps.length}</b>개 · 카드를 다시 누르면 같은 동작을 한 번 더 넣어요</span>${ps.length ? `<button class="btn sm ghost" data-act="tclear">모두 빼기</button>` : ''}</div>
+        ${ps.length ? `<ol>${ps.map((x, n) => { const p = pz(x.k); return `<li><span class="fg">${fig(p)}<em>${n + 1}</em></span><b>${esc(p.ko)} <small>${plabel(p)}</small></b><span class="bt"><button data-act="tmove" data-n="${n}" data-d="-1" aria-label="${n + 1}번 ${esc(p.ko)} 앞으로" ${n ? '' : 'disabled'}>${IC.left}</button><button data-act="tmove" data-n="${n}" data-d="1" aria-label="${n + 1}번 ${esc(p.ko)} 뒤로" ${n < ps.length - 1 ? '' : 'disabled'}>${IC.right}</button><button data-act="tdel" data-n="${n}" aria-label="${n + 1}번 ${esc(p.ko)} 빼기">${IC.x}</button></span></li>`; }).join('')}</ol>` : `<p class="none">아래 그림을 누르면 순서대로 여기에 모여요.</p>`}`;
+    }
+    const ks = l.d.poses;
+    return `<div class="th"><span>연결한 자세 <b>${ks.length}</b>개</span></div>${ks.length ? `<div class="row">${ks.map((k, n) => `<button class="chip" data-act="tdel" data-n="${n}" aria-label="${esc(pz(k).ko)} 연결 빼기">${esc(pz(k).ko)} ${IC.x.replace('<svg', '<svg style="width:14px;height:14px"')}</button>`).join('')}</div>` : `<p class="none">연결할 자세를 아래에서 고르세요.</p>`}`;
+  }
+  function pickerHTML(l) {
+    const open = l.d.pk.open;
+    return `<div class="picker">
+      ${l.t !== 'one' ? `<div class="tray" aria-live="polite">${trayHTML(l)}</div>` : ''}
+      ${l.t !== 'one' ? `<button class="btn" data-act="ptoggle" aria-expanded="${open}">${open ? '그림 목록 접기' : '그림 목록 펼치기'}</button>` : ''}
+      ${open ? `<div class="tools ptools">${pickerTools(l)}</div><div class="grid pgrid">${pickerGrid(l)}</div>` : ''}
+    </div>`;
+  }
+  const layerEl = i => $(`.layer[data-i="${i}"]`);
+  function refreshPicker(i, tools) {
+    const el = layerEl(i), l = L[i]; if (!el || !l) return;
+    const tray = $('.tray', el); if (tray) tray.innerHTML = trayHTML(l);
+    if (tools) { const t = $('.ptools', el); if (t) t.innerHTML = pickerTools(l); }
+    const g = $('.pgrid', el); if (g) g.innerHTML = pickerGrid(l);
+  }
+  const newPk = () => ({ tab: recentKeys().length ? 'recent' : 'all', sort: 'num', q: '', open: true });
+
+  /* ---------- 화면: 홈 ---------- */
+  /* 계정 칸: 로그인한 메일, 저장 상태, 로그아웃 */
+  const acctState = () => SY.state === 'on' ? '동기화 켜짐' : SY.state === 'err' ? '저장 실패' : '연결 중…';
+  const acctText = () => SY.state === 'err' ? '지금은 계정에 저장하지 못해 이 기기에만 저장하고 있어요. 연결되면 자동으로 계정에 올라가요.' : '기록이 계정에 저장돼요. 다른 기기에서 같은 메일로 로그인하면 이어서 볼 수 있어요.';
+  function acctCard() {
+    if (!CLOUD || !CLOUD.user) return '';
+    return `<section class="acct" aria-label="계정"><div class="at"><b>계정</b><span data-acctstate>${acctState()}</span></div>
+      <p class="am">${esc(CLOUD.user.email || '')}</p><p data-accttext>${acctText()}</p>
+      <button class="btn sm ghost" data-act="logout">로그아웃</button></section>`;
+  }
+  function vHome() {
+    const t = today();
+    const recs = [...S.yoga.map(r => ['yoga', r]), ...S.med.map(r => ['med', r])].sort((a, b) => byDateDesc(a[1], b[1])).slice(0, 5);
+    const notes = [...S.notes].sort(byDateDesc).slice(0, 5);
+    const reading = S.books.filter(b => b.status === 'reading');
+    return `<div class="hello"><h1>오늘의 수련과 책</h1><p class="mute">${fdateY(t)}</p></div>${window.PWA ? window.PWA.hint() : ''}
+      <div class="acts">
+        <button class="act yoga" data-act="newrec" data-date="${t}"><b>${IC.pose}수련 남기기</b><span>오늘의 동작과 감각을 적어요</span></button>
+        <button class="act" data-act="open" data-t="bookpick"><b>${IC.book}책 기록하기</b><span>읽은 책과 문장을 남겨요</span></button>
+      </div>
+      <section class="sect" aria-labelledby="h-week"><div class="sh"><h2 id="h-week">이번 주</h2><button class="btn sm ghost" data-act="go" data-v="journal">수련 일지 열기</button></div>${weekHTML(mon(t), null, 'hday')}</section>
+      <div class="two">
+        <section aria-labelledby="h-rp"><div class="sh" style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 id="h-rp">최근 수련</h2>${recs.length ? `<button class="btn sm ghost" data-act="go" data-v="journal">전체 보기</button>` : ''}</div>
+          ${recs.length ? `<div class="list">${recs.map(([k, r]) => miniRec(r, k)).join('')}</div>` : `<p class="empty">아직 수련 기록이 없어요. 수련을 마치면 ‘수련 남기기’를 눌러 오늘 한 자세와 몸의 감각을 적어 보세요.</p>`}</section>
+        <section aria-labelledby="h-rn"><div class="sh" style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 id="h-rn">최근 독서 메모</h2>${S.books.length ? `<button class="btn sm ghost" data-act="go" data-v="books">내 서가 ${S.books.length}권</button>` : ''}</div>
+          ${notes.length ? `<div class="list">${notes.map(n => { const b = get('books', n.bookId); return `<button class="card mini" data-act="book" data-id="${esc(n.bookId)}" data-note="${esc(n.id)}"><span class="mt">${n.date ? sdate(n.date) : ''} · 『${esc(b ? b.title : '책')}』${n.loc ? ' ' + esc(n.loc) : ''}</span><span class="mb">${esc(n.quote || n.summary || n.question || '메모')}</span></button>`; }).join('')}</div>`
+          : reading.length || S.books.length ? `<div class="list">${(reading.length ? reading : S.books).slice(0, 4).map(b => `<button class="card mini" data-act="book" data-id="${esc(b.id)}"><span class="mt">${b.status === 'reading' ? '읽는 중' : b.status === 'done' ? '완독' : '내 서가'}${b.author ? ' · ' + esc(b.author) : ''}</span><span class="mb">${esc(b.title)}</span></button>`).join('')}</div>`
+          : `<p class="empty">서가가 비어 있어요. ‘책 기록하기’로 읽고 있는 책의 제목만 먼저 올려 두어도 돼요.</p>`}</section>
+      </div>${acctCard()}`;
+  }
+
+  /* ---------- 화면: 수련 일지 ---------- */
+  function vJournal() {
+    const s = U.week, e = addD(s, 6), t = today();
+    const tot = dayTotals(U.date);
+    const recs = [...tot.ys.map(r => ['yoga', r]), ...tot.ms.map(r => ['med', r])].sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0));
+    return `<div class="head"><div><h1>수련 일지</h1><p>날짜를 누르면 그날의 요가와 명상 기록이 보여요.</p></div><button class="btn lime" data-act="newrec" data-date="${U.date}">${IC.plus}이날 기록 추가</button></div>
+      <div class="weekbar"><div class="row"><button class="btn sm" data-act="wmove" data-d="-7">${IC.left}지난주</button><span class="rng">${md(s)} – ${md(e)}</span><button class="btn sm" data-act="wmove" data-d="7">다음 주${IC.right}</button></div>
+      <div class="row">${U.date !== t ? `<button class="btn sm ghost" data-act="day" data-date="${t}">오늘로</button>` : ''}<button class="btn sm${U.cal ? ' lime' : ''}" data-act="caltoggle" aria-expanded="${U.cal}">${IC.cal}월간 달력</button></div></div>
+      ${weekHTML(s, U.date, 'day')}
+      ${U.cal ? calHTML() : ''}
+      <div class="dayhead"><div><h2>${fdateY(U.date)}</h2><p class="sum">${recs.length ? `하루 합계 <b>${tot.total}분</b>${tot.ys.length ? ` · 요가 ${tot.yMin}분` : ''}${tot.ms.length ? ` · 명상 ${fdur(tot.mSec)}` : ''}${tot.inc ? ` (그중 ${fdur(tot.inc)}은 수련 시간에 포함)` : ''}` : '이날은 아직 기록이 없어요.'}</p></div></div>
+      <div class="list">${recs.map(([k, r]) => k === 'yoga' ? yCard(r) : mCard(r)).join('') || `<p class="empty">‘이날 기록 추가’를 눌러 요가나 명상을 남겨 보세요. 같은 날 여러 번 저장할 수 있어요.</p>`}</div>`;
+  }
+  function calHTML() {
+    const [y, m] = U.cm.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+    const c = counts(), t = today();
+    const cells = [];
+    for (let k = 0; k < lead; k++) cells.push('<span></span>');
+    for (let d = 1; d <= days; d++) {
+      const ds = `${y}-${p2(m)}-${p2(d)}`, n = c[ds] || 0;
+      cells.push(`<button class="cd${ds === t ? ' today' : ''}${ds === U.date ? ' sel' : ''}" data-act="day" data-date="${ds}" aria-label="${fdate(ds)}${n ? `, 기록 ${n}개` : ''}">${d}<small>${n ? `<i></i>${n}` : ''}</small></button>`);
+    }
+    return `<div class="card cal"><div class="mh"><button class="btn sm ghost" data-act="cmove" data-d="-1" aria-label="이전 달">${IC.left}</button><b>${y}년 ${m}월</b><button class="btn sm ghost" data-act="cmove" data-d="1" aria-label="다음 달">${IC.right}</button></div>
+      <div class="grid">${['월', '화', '수', '목', '금', '토', '일'].map(w => `<span class="wh">${w}</span>`).join('')}${cells.join('')}</div></div>`;
+  }
+
+  /* ---------- 화면: 아사나 ---------- */
+  function vAsanas() {
+    if (!U.atab) U.atab = recentKeys().length ? 'recent' : 'all';
+    return `<div class="head"><div><h1>아사나</h1><p>Light on Yoga 항목 번호로 정리한 자세 목록이에요. 그림을 누르면 내 메모와 수련한 날짜가 보여요.</p></div></div>
+      <div class="tools"><label class="search"><span class="sr">자세 검색</span>${IC.search}<input type="search" id="aq" value="${esc(U.aq)}" placeholder="이름, 별칭, 번호로 찾기 (예: 다운독, Adho Mukha, 033)" autocomplete="off"></label>
+      <div id="atabs">${tabsHTML(U.atab, U.asort, U.aq, 'a')}</div></div>
+      <div class="grid" id="agrid">${gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq)}</div>
+      <p class="note">번호는 Light on Yoga의 항목 번호로, 도판 번호·페이지·난이도와 별개예요. 한글 이름은 검색을 돕는 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요. 그림은 책의 사진이 아니라 새로 만든 AI 일러스트 시안이에요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 확인할 점을 적어 두었어요.</p>`;
+  }
+
+  /* ---------- 화면: 독서 노트 ---------- */
+  const bstat = b => b.status === 'reading' ? '읽는 중' : b.status === 'done' ? '완독' : '';
+  function vBooks() {
+    if (U.book && get('books', U.book)) return vBook(get('books', U.book));
+    const q = norm(U.bq);
+    let body;
+    if (q) {
+      const bs = S.books.filter(b => norm([b.title, b.author, b.translator].join('|')).includes(q));
+      const ns = S.notes.filter(n => { const b = get('books', n.bookId); return norm([n.quote, n.summary, n.question, n.loc, b && b.title, b && b.author].join('|')).includes(q); }).sort(byDateDesc);
+      body = `<div class="sect" style="margin-top:8px"><div class="sh"><h2>책 ${bs.length}권</h2></div>${bs.length ? shelfHTML(bs) : '<p class="empty">맞는 책이 없어요.</p>'}</div>
+        <div class="sect"><div class="sh"><h2>메모 ${ns.length}개</h2></div><div class="list">${ns.map(n => nCard(n, true)).join('') || '<p class="empty">맞는 메모가 없어요.</p>'}</div></div>`;
+    } else body = S.books.length ? shelfHTML([...S.books].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))) : `<p class="empty">아직 서가가 비어 있어요. ‘책 기록하기’를 눌러 책 제목을 적으면 바로 서가에 올라가요. 저자, 번역자, 판본, 읽은 기간은 나중에 채워도 돼요.</p>`;
+    return `<div class="head"><div><h1>독서 노트</h1><p>책을 누르면 그 책에 남긴 메모가 날짜순으로 보여요.</p></div><button class="btn pri" data-act="open" data-t="bookpick">${IC.plus}책 기록하기</button></div>
+      <div class="tools"><label class="search"><span class="sr">책과 메모 검색</span>${IC.search}<input type="search" id="bq" value="${esc(U.bq)}" placeholder="책 제목, 저자, 메모 내용으로 찾기" autocomplete="off"></label></div>
+      <div id="bres">${body}</div>`;
+  }
+  function shelfHTML(bs) {
+    return `<div class="shelf">${bs.map(b => { const n = S.notes.filter(x => x.bookId === b.id).length; return `<button class="card book" data-act="book" data-id="${esc(b.id)}"><b>${esc(b.title)}</b><span class="au">${esc([b.author, b.translator && b.translator + ' 옮김'].filter(Boolean).join(' · ') || '저자 미입력')}</span><span class="bm">${bstat(b) ? `<span class="tag${b.status === 'reading' ? ' lime' : ''}">${bstat(b)}</span>` : ''}<span>메모 ${n}개</span></span></button>`; }).join('')}</div>`;
+  }
+  function vBook(b) {
+    const ns = S.notes.filter(n => n.bookId === b.id).sort(byDateAsc);
+    const info = [b.author && `저자 ${esc(b.author)}`, b.translator && `번역 ${esc(b.translator)}`, b.publisher && `출판사 ${esc(b.publisher)}`, b.edition && `판본 ${esc(b.edition)}`, (b.start || b.end) && `읽은 기간 ${b.start ? sdate(b.start) : ''} – ${b.end ? sdate(b.end) : ''}`].filter(Boolean);
+    return `<button class="btn sm ghost" data-act="bback">${IC.left}내 서가</button>
+      <div class="head" style="margin-top:10px"><div><h1>${esc(b.title)}</h1><div class="binfo">${info.map(x => `<span>${x}</span>`).join('') || '<span class="mute">저자와 판본은 ‘책 정보 고치기’에서 채울 수 있어요.</span>'}${bstat(b) ? `<span><span class="tag${b.status === 'reading' ? ' lime' : ''}">${bstat(b)}</span></span>` : ''}</div></div>
+      <div class="row"><button class="btn pri" data-act="newnote" data-id="${esc(b.id)}">${IC.plus}메모 추가</button><button class="btn" data-act="editbook" data-id="${esc(b.id)}">책 정보 고치기</button><button class="btn ghost warn" data-act="delbook" data-id="${esc(b.id)}">삭제</button></div></div>
+      <div class="list">${ns.map(n => nCard(n)).join('') || `<p class="empty">아직 이 책에 남긴 메모가 없어요. 날짜, 장이나 쪽수, 옮긴 문장, 내 말로 쓴 요약, 수련에서 떠오른 질문을 나눠 적을 수 있어요.</p>`}</div>`;
+  }
+
+  /* ---------- 화면: 명상 ---------- */
+  const CONCEPTS = [
+    ['프라티아하라', 'Pratyahara', '외부 자극에 끌려가는 감각을 거두어 마음 안으로 향하게 하는 단계.'],
+    ['다라나', 'Dharana', '한 대상에 마음을 모으는 집중. 오늘 무엇에 주의를 두었는지 돌아볼 수 있어요.'],
+    ['디야나', 'Dhyana', '한 대상에 대한 알아차림이 끊김 없이 이어지는 명상.'],
+    ['사마디', 'Samadhi', '깊은 명상 속에서 명상하는 이와 대상의 구분이 사라지는 몰입을 가리키는 전통적인 개념.']
+  ];
+  const refA = id => { const r = MED.R[id]; return r ? `<a class="ref" href="${r[2]}" target="_blank" rel="noopener noreferrer" title="${esc(r[1])}">${esc(r[0])}</a>` : ''; };
+  const lrow = ([h, t, id], tag) => `<div class="lr"><div class="lh">${tag ? `<span class="tag${tag === '연구' ? ' sky' : ''}">${tag}</span>` : ''}<b>${esc(h)}</b></div><p>${esc(t)}</p>${id ? `<p class="src1">출처 ${refA(id)}</p>` : ''}</div>`;
+  const tipList = ts => `<div class="lr"><div class="lh"><span class="tag lime">앱의 제안</span></div><ul class="tips">${ts.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  const poseChips = keys => `<div class="row">${keys.map(k => { const p = pz(k); return p ? `<button class="chip" data-act="pose" data-key="${esc(p.key)}">${esc(p.ko)} <span class="mute">${plabel(p)}</span></button>` : ''; }).join('')}</div>`;
+  function learnHTML() {
+    const { FAMILIES, SEAT, HOWLONG, SAFE, byId } = MED;
+    return `<p class="disc">경전 내용은 공개된 영어 번역을 바탕으로 앱에서 풀어 쓴 한국어 요약이고, 직접 인용이 아니에요. 연구 내용은 논문과 공공기관 자료를 요약한 것이며 의학적 조언이 아니에요.</p>
+      <section class="msec"><h2>요가의 여덟 단계에서 명상</h2>
+        <p class="hint">『요가 디피카』(Light on Yoga) 서론이 소개하는 요가의 여덟 단계 가운데 마지막 네 개념을 앱을 위해 쉽게 풀어 쓴 요약이에요.</p>
+        <div class="concepts">${CONCEPTS.map(([k, r, t]) => `<div class="card cc"><span class="sk">${r}</span><h3>${k}</h3><p>${t}</p></div>`).join('')}</div>
+        <div class="card sutra"><span class="small mute">파탄잘리 『요가 수트라』 3.1–3.2를 바탕으로 한 해설</span><p>다라나는 한 대상에 주의를 두는 집중이고, 디야나는 그 대상에 대한 주의가 이어지는 명상입니다.</p></div>
+        <div class="row" style="margin-top:14px"><button class="btn" data-act="learnlink">${IC.book}내 독서 노트와 연결</button><span class="small mute">책에서 읽은 내용을 더 적고 싶을 때 내 서가의 판본을 골라 메모를 남겨요.</span></div>
+      </section>
+      <section class="msec"><h2>명상의 네 갈래</h2>
+        <p class="hint">Lutz 외(2008)가 나눈 집중 명상과 열린 알아차림 명상에, 호흡 조절과 자애를 더해 앱이 묶은 분류예요. 이름을 누르면 그 가이드로 가요.</p>
+        <div class="concepts">${FAMILIES.map(([k, en, t, ids]) => `<div class="card cc"><span class="sk">${en}</span><h3>${k}</h3><p>${t}</p><div class="row">${ids.map(id => `<button class="chip" data-act="gopick" data-v="${id}">${esc(byId(id).name)}</button>`).join('')}</div></div>`).join('')}</div>
+        <p class="src1">출처 ${refA('lutz')}</p>
+      </section>
+      <section class="msec"><h2>앉는 자리와 자세</h2>
+        <div class="card lbox">${SEAT.text.map(x => lrow(x, '경전')).join('')}${tipList(SEAT.tips)}
+          <div class="lr"><div class="lh"><span class="tag">앉는 자세 그림</span></div>${poseChips(SEAT.poses)}</div></div>
+      </section>
+      <section class="msec"><h2>얼마나, 얼마나 자주</h2>
+        <div class="card lbox">${lrow(HOWLONG.text, '경전')}${HOWLONG.research.map(x => lrow(x, '연구')).join('')}${tipList(HOWLONG.tips)}</div>
+      </section>
+      <section class="msec"><h2>안전하게</h2>
+        <div class="card lbox">${SAFE.research.map(x => lrow(x, '연구')).join('')}${lrow(SAFE.text, '경전')}${tipList(SAFE.tips)}
+          <p class="src1">2020년 리뷰 원문 ${refA('far')}</p></div>
+      </section>`;
+  }
+  /* 8주 과정: 진행 상태는 S.pn._course, 주간 돌아보기는 S.pn._cw{회차}_{주} (백업·동기화에 함께 들어감) */
+  function course() { try { const o = JSON.parse((S.pn._course && S.pn._course.t) || 'null'); return o && o.week && o.hist ? o : null; } catch (e) { return null; } }
+  function setCourse(o) { S.pn._course = { t: o ? JSON.stringify(o) : '', u: Date.now() }; saveLocal(); push('p__course'); }
+  const CWK = n => MED.COURSE.weeks[n - 1];
+  // 기록이 n주차에 속하는지: 그 주 시작 이후, 다음 주 시작 전 (같은 날이면 기록한 시각으로 가름)
+  const afterMark = (r, m) => !!m && (r.date > m.d || (r.date === m.d && (r.createdAt || 0) >= m.ts));
+  const nextMark = (c, n) => { for (let k = n + 1; k <= 8; k++) if (c.hist[k]) return c.hist[k]; return c.done || null; };
+  const inWeek = (c, n, r) => afterMark(r, c.hist[n]) && !afterMark(r, nextMark(c, n));
+  function weekStat(c, n) {
+    const rs = S.med.filter(r => inWeek(c, n, r));
+    return { n: rs.length, sec: rs.reduce((a, r) => a + (+r.sec || 0), 0), types: new Set(rs.map(r => r.type)) };
+  }
+  const cwKey = (c, n) => `_cw${c.r || 1}_${n}`;
+  const planBtn = (g, m, note, done) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
+  function weekBody(w, open) {
+    return `<p><b>이번 주 목표</b> ${esc(w.goal)}</p>
+      <div class="plans">${w.plan.map(([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분 · ${esc(note)}</span>`).join('')}${(w.opt || []).map(([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분 · ${esc(note)}</span>`).join('')}</div>
+      <p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p>
+      ${open ? `<p class="hint">이번 주 팁 · ${esc(w.tip)}</p>` : ''}`;
+  }
+  function weekList(c) {
+    return `<div class="wks">${MED.COURSE.weeks.map((w, i) => {
+      const n = i + 1, cur = c && !c.done && c.week === n, past = c && (c.done ? !!c.hist[n] : n < c.week && !!c.hist[n]);
+      const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t;
+      return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
+        <div class="wb">${weekBody(w, false)}
+          ${refl ? `<div class="refl"><b>내 돌아보기</b><p>${esc(refl)}</p></div>` : ''}
+          ${!cur ? `<div class="row"><button class="btn sm" data-act="cjump" data-v="${n}">${c && !c.done ? `${n}주차로 옮기기` : `${n}주차부터 시작`}</button></div>` : ''}</div></details>`;
+    }).join('')}</div>`;
+  }
+  function courseHTML() {
+    const C = MED.COURSE, c = course();
+    const basis = `<details class="why cbasis"><summary>이 과정은 어떻게 짰나요 · 근거</summary>${C.basis.map(([h, t, id]) => `<div><b>${h}</b><p>${esc(t)}</p><p class="src1">출처 ${refA(id)}</p></div>`).join('')}<p class="hint">${esc(C.note)}</p></details>`;
+    if (!c) return `<div class="card cintro"><h2>8주 명상 과정</h2><p>${esc(C.intro)}</p>
+        <div class="row"><button class="btn pri" data-act="cstart">오늘부터 1주차 시작</button><span class="small mute">명상을 해 본 적이 있다면 아래에서 원하는 주차부터 시작해도 돼요.</span></div>${basis}</div>
+      <h2 class="ch2">8주 한눈에 보기</h2>${weekList(null)}`;
+    if (c.done) {
+      const tot = MED.COURSE.weeks.map((w, i) => c.hist[i + 1] ? weekStat(c, i + 1) : { n: 0, sec: 0 });
+      return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 마침</span><h2>8주 과정을 마쳤어요</h2>
+        <p>${(N => N ? `과정 동안 명상 ${N}번, 모두 ${fdur(tot.reduce((a, s) => a + s.sec, 0))}를 기록했어요.` : '과정 기간에 남긴 명상 기록은 없어요.')(tot.reduce((a, s) => a + s.n, 0))} 주차마다 남긴 돌아보기는 아래 각 주를 펼치면 볼 수 있어요.</p>
+        <p class="hint">가장 잘 맞았던 가이드 한두 개로 나만의 일과를 정해 ‘명상하기’에서 이어 가 보세요.</p>
+        <div class="row"><button class="btn" data-act="cstart">처음부터 다시 하기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div></div>
+      <h2 class="ch2">주차별 기록</h2>${weekList(c)}`;
+    }
+    const n = c.week, w = CWK(n), st = weekStat(c, n), key = cwKey(c, n);
+    return `<div class="card cnow">
+        <div class="lh"><span class="tag lime">${n}주차 · ${n} / 8</span><span class="small mute">${fdate(c.hist[n].d)}부터</span></div>
+        <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
+        <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
+        <div class="plist">${w.plan.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>
+        ${w.opt ? `<div class="plist opt"><span class="small mute">필요할 때</span>${w.opt.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>` : ''}
+        ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 두 번째 연습을 바로 준비할 수 있어요.</p>' : ''}
+        <p class="cstat">이번 주 명상 <b>${st.n}번</b>${st.n ? ' · ' + fdur(st.sec) : ''} <span class="mute">· 주 5–6일을 권해요</span></p>
+        <p class="ctip"><b>이번 주 팁</b> ${esc(w.tip)}</p>
+        <details class="why"><summary>왜 이번 주에 이 연습을 하나요 · 근거</summary><p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p></details>
+        <div class="fld"><label for="cw-${n}">이번 주 돌아보기 <small>(선택)</small></label><textarea id="cw-${n}" data-pn="${key}" placeholder="${esc(w.q)}">${esc((S.pn[key] && S.pn[key].t) || '')}</textarea></div>
+        <div class="row"><button class="btn pri" data-act="cnext">${n < 8 ? `${n + 1}주차로 넘어가기` : '8주 과정 마치기'}</button><button class="btn ghost warn" data-act="cstop">과정 그만두기</button></div>
+        <p class="hint">${esc(C.note)}</p>
+      </div>
+      ${basis}
+      <h2 class="ch2">8주 한눈에 보기</h2>${weekList(c)}`;
+  }
+  // 명상하기 화면 위쪽의 ‘이번 주 과정’ 카드
+  function courseToday() {
+    const c = course();
+    if (!c) return `<div class="card ctoday"><p><b>무엇부터 할지 모르겠다면</b> 8주 과정을 따라 순서대로 해 보세요.</p><button class="btn sm" data-act="mtab" data-v="course">8주 과정 보기</button></div>`;
+    if (c.done) return '';
+    const w = CWK(c.week), st = weekStat(c, c.week);
+    return `<div class="card ctoday"><div class="lh"><span class="tag lime">8주 과정 ${c.week}주차</span><b>${esc(w.t)}</b><span class="small mute">이번 주 ${st.n}번</span></div>
+      <div class="plist">${w.plan.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>
+      <button class="btn ghost sm" data-act="mtab" data-v="course">과정 보기</button></div>`;
+  }
+  // 저장까지 마친 명상은 새 명상을 고르면 자동으로 정리
+  function readyIdle() {
+    if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); }
+    if (TM.st === 'idle') return true;
+    toast(TM.st === 'done' ? '마친 명상을 저장하거나 닫은 뒤에 바꿀 수 있어요' : '진행 중인 명상을 마친 뒤에 바꿀 수 있어요');
+    return false;
+  }
+  function courseGo(g, m) {
+    const x = MED.byId(g); if (!x) return;
+    U.mt = 'do';
+    if (!readyIdle()) { render(); return; }
+    U.mty = x.id; TM.type = x.id; TM.dur = (+m || x.mins) * 60; tmSave(); render();
+    const t = $('.timer'); if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    toast(`${x.name} ${TM.dur / 60}분을 준비했어요`);
+  }
+  // 연달아 하는 주(3주차): 첫 연습을 저장한 뒤 다음 연습 버튼
+  function courseThen() {
+    const c = course(); if (!c || c.done || !TM.saved) return null;
+    const w = CWK(c.week); if (!w.seq) return null;
+    const i = w.plan.findIndex(p => p[0] === TM.type);
+    return i >= 0 && w.plan[i + 1] ? w.plan[i + 1] : null;
+  }
+
+  function vMed() {
+    const tabs = [['learn', '이해하기'], ['course', '8주 과정'], ['do', '명상하기'], ['log', '명상 기록']];
+    let body = '';
+    if (U.mt === 'learn') body = learnHTML();
+    else if (U.mt === 'course') body = courseHTML();
+    else if (U.mt === 'do') body = doHTML();
+    else {
+      const ms = [...S.med].sort(byDateDesc);
+      body = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="small mute">날짜와 요일, 명상 종류, 실제 시간, 집중 대상, 메모를 모아 보여요.</p><button class="btn pri" data-act="newrec" data-kind="med" data-date="${today()}">${IC.plus}직접 기록하기</button></div>
+        <div class="list">${ms.map(m => mCard(m, true)).join('') || '<p class="empty">아직 명상 기록이 없어요. 타이머를 쓰지 않은 날에도 ‘직접 기록하기’로 남길 수 있어요.</p>'}</div>`;
+    }
+    return `<div class="head"><div><h1>명상</h1></div></div>
+      <div class="seg" role="group" aria-label="명상 화면" style="margin-bottom:18px">${tabs.map(([v, t]) => `<button data-act="mtab" data-v="${v}" aria-pressed="${U.mt === v}">${t}</button>`).join('')}</div>${body}`;
+  }
+
+  /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, al: '3', iv: '0', sb: true, pv: {} };
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
+  if (!MED.byId(TM.type)) TM.type = 'breath';
+  U.mty = TM.type;
+  const tmSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TM)); } catch (e) { /* 저장 불가 */ } };
+  const elapsed = () => Math.min(TM.dur, TM.acc + (TM.st === 'run' ? (Date.now() - TM.start) / 1000 : 0));
+  let tick = 0, actx = null, raf = 0, lastPh = '';
+  const curG = () => MED.byId(TM.st === 'idle' ? U.mty : TM.type) || MED.G[0];
+  const curPace = g => g.paces ? g.paces[Math.min(g.paces.length - 1, +(TM.pv[g.id] || 0))] : null;
+  const noMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function audio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
+  function note(freq, peak, len) {
+    try {
+      if (!actx) return;
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.1);
+    } catch (e) { /* 소리 없이 진행 */ }
+  }
+  /* 싱잉볼: 배음마다 살짝 어긋난 두 음을 겹쳐 울렁임을 만들고, 높은 배음부터 먼저 사라지게 함.
+     when은 actx 시각, big이면 큰 그릇(알람), 아니면 작은 그릇(단계 신호) */
+  function bowl(ctx, when, peak, big) {
+    const f0 = big ? 208 : 416, long = big ? 18 : 6;
+    const out = ctx.createGain(); out.gain.value = peak; out.connect(ctx.destination);
+    const oscs = [];
+    [[1, .5, 1, .7], [2.71, .34, .72, 1.1], [5.15, .13, .4, 1.7], [8.2, .05, .2, 2.6]].forEach(([ratio, amp, dur, beat]) => {
+      const g = ctx.createGain(), end = when + long * dur;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(amp, when + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      g.connect(out);
+      [-beat / 2, beat / 2].forEach(d => {
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f0 * ratio + d;
+        const h = ctx.createGain(); h.gain.value = d < 0 ? .6 : .4;
+        o.connect(h).connect(g); o.start(when); o.stop(end + 0.05); oscs.push(o);
+      });
+    });
+    return { out, oscs };
+  }
+  const chime = () => { try { if (actx) bowl(actx, actx.currentTime + 0.02, 0.22, false); } catch (e) { /* 소리 없이 진행 */ } };
+  /* 알람: 시작할 때 끝나는 시각까지 미리 예약해, 다른 탭을 보고 있어도 제때 울리게 함 */
+  const GAP = 9, LOOPS = 20;
+  const rings = () => TM.al === 'off' ? 0 : TM.al === 'loop' ? LOOPS : +TM.al || 1;
+  const ringLen = n => n ? (n - 1) * GAP + 14 : 0;
+  let AL = null, ringEnd = 0, ringT = 0;
+  function hush() {
+    if (AL && actx) { const t = actx.currentTime; AL.hits.forEach(h => { try { h.out.gain.setTargetAtTime(0, t, 0.12); h.oscs.forEach(o => o.stop(t + 0.8)); } catch (e) { /* 이미 끝난 소리 */ } }); }
+    AL = null; ringEnd = 0; clearTimeout(ringT);
+    const b = $('#ringoff'); if (b) b.remove();
+  }
+  const strike = after => AL.hits.push(bowl(actx, AL.at + Math.max(0.02, after), 0.75, true));
+  function newAL() { hush(); if (!actx) return false; AL = { at: actx.currentTime, wall: Date.now(), hits: [] }; return true; }
+  function arm(first) {
+    try {
+      if (!newAL()) return;
+      const now = elapsed();
+      if (first && TM.sb) strike(0);
+      const iv = +TM.iv * 60;
+      if (iv) for (let m = iv; m < TM.dur - 15; m += iv) if (m > now) strike(m - now);
+      for (let k = 0; k < rings(); k++) strike(TM.dur - now + k * GAP);
+    } catch (e) { AL = null; }
+  }
+  // 기기가 잠들어 예약한 소리가 밀렸는지
+  const late = () => !AL || !actx || actx.state !== 'running' || Math.abs((Date.now() - AL.wall) / 1000 - (actx.currentTime - AL.at)) > 1;
+  function ringNow() {
+    const n = rings(); if (!n) { hush(); return; }
+    try {
+      if (late()) { audio(); if (!newAL()) return; for (let k = 0; k < n; k++) strike(k * GAP); }
+      ringEnd = Date.now() + ringLen(n) * 1000; clearTimeout(ringT); ringT = setTimeout(hush, ringLen(n) * 1000);
+    } catch (e) { /* 소리 없이 진행 */ }
+  }
+  // 새로 고침 뒤에는 화면을 한 번 눌러야 소리를 낼 수 있음
+  document.addEventListener('pointerup', () => { if (TM.st === 'run' && !AL) { audio(); arm(); } });
+  /* 음성 안내: 기기의 한국어 음성이 있을 때만 */
+  const SP = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  let koVoice = null, voicesSeen = false;
+  function pickVoice() { try { const vs = SP.getVoices(); if (vs.length) voicesSeen = true; koVoice = vs.find(v => /^ko/i.test(v.lang)) || null; } catch (e) { koVoice = null; } }
+  if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = !!koVoice; pickVoice(); if (had !== !!koVoice && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
+  const voiceOK = () => !!SP && (!voicesSeen || !!koVoice);
+  function say(text) {
+    if (!SP || !TM.voice || !voiceOK()) return;
+    try { SP.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 0.92; SP.speak(u); } catch (e) { /* 음성 없이 진행 */ }
+  }
+  const cueHTML = (g, k) => k < 0 ? '' : `<em>${k + 1} / ${g.steps.length}단계</em>${esc(g.steps[k][1])}`;
+  function cueTick() {
+    const g = MED.byId(TM.type); if (!g || !g.steps.length) return;
+    const k = MED.stepAt(g, TM.dur, elapsed());
+    if (k === TM.ci) return;
+    const prev = TM.ci; TM.ci = k; tmSave();
+    const box = $('#tcue'); if (box) box.innerHTML = cueHTML(g, k);
+    $$('#tsteps li').forEach((li, i) => { if (i === k) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+    if (TM.st === 'run' && prev != null && k > prev) { if (TM.voice && voiceOK()) say(g.steps[k][1]); else if (TM.cue) chime(); }
+  }
+  /* 호흡 페이서: 원 크기와 들숨·날숨 표시, 바뀔 때 신호음 */
+  function pulse() {
+    const g = curG(), pc = curPace(g); if (!pc) return;
+    const busy = TM.st === 'run' || TM.st === 'pause';
+    const ph = MED.phase(pc, busy ? elapsed() : 0), key = ph.n + ':' + ph.i;
+    if (TM.st === 'run' && key !== lastPh) { if (TM.tone) note(ph.k === 'out' ? 330 : ph.k === 'in2' ? 523 : 440, 0.06, 0.45); lastPh = key; }
+    const el = $('#pcr'); if (!el) return;
+    if (!noMotion()) el.querySelector('i').style.transform = `scale(${(busy ? ph.scale : .55).toFixed(3)})`;
+    el.querySelector('b').textContent = busy ? ph.txt : '원을 따라';
+    el.querySelector('small').textContent = busy ? ph.left + '초' : '숨 쉬어요';
+  }
+  function pacerLoop() {
+    cancelAnimationFrame(raf);
+    const step = () => { pulse(); if (TM.st === 'run' && $('#pcr')) raf = requestAnimationFrame(step); };
+    step();
+  }
+  // 명상 중에는 화면이 꺼지지 않게 (휴대폰에서 화면이 꺼지면 알람이 울리지 않을 수 있음)
+  let WL = null;
+  async function wake(on) {
+    try {
+      if (on && !WL && navigator.wakeLock && document.visibilityState === 'visible') { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); }
+      else if (!on && WL) { const w = WL; WL = null; await w.release(); }
+    } catch (e) { WL = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TM.st === 'run') { wake(true); if (actx && late()) { audio(); arm(); } } });
+  function runTick() {
+    clearInterval(tick);
+    pacerLoop();
+    wake(TM.st === 'run');
+    if (TM.st !== 'run') return;
+    tick = setInterval(() => {
+      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); if (U.v === 'meditation') render(); return; }
+      const d = $('#tdisp'), b = $('#tbar');
+      if (d) d.textContent = clock(TM.dur - elapsed());
+      if (b) b.style.width = (elapsed() / TM.dur * 100).toFixed(1) + '%';
+      cueTick();
+      pulse();
+    }, 250);
+  }
+  const clock = s => { s = Math.max(0, Math.ceil(s)); return p2(Math.floor(s / 60)) + ':' + p2(s % 60); };
+  function guideHTML(g, busy) {
+    const pc = curPace(g), mv = TM.move && pz(TM.move);
+    const ts = MED.times(g, TM.dur), k = busy ? TM.ci ?? -1 : -1;
+    return `<section class="guide" aria-label="${esc(g.name)} 안내">
+      <div class="gh"><h3>${esc(g.name)}</h3><span class="tag">${esc(g.kind)}</span><span class="small mute">권장 ${g.mins}분</span></div>
+      <p>${esc(g.intro)}</p>
+      ${g.id === 'move' ? `<div class="row">${mv ? `<span class="chip">고른 동작: ${esc(mv.ko)}</span>` : ''}${busy ? '' : `<button class="btn sm" data-act="movepick">${mv ? '동작 바꾸기' : '동작 고르기'}</button>`}</div>` : ''}
+      ${g.pose ? poseChips([g.pose]) : ''}
+      ${pc && !busy ? `<div class="fld"><span class="lb">호흡 속도</span><div class="seg" role="group" aria-label="호흡 속도">${g.paces.map((p, n) => `<button data-act="tpace" data-v="${n}" aria-pressed="${p === pc}">${esc(p.l)}</button>`).join('')}</div><span class="hint">${esc(pc.s)}</span></div>` : ''}
+      ${g.steps.length ? (ol => busy ? ol : `<details class="why"><summary>단계 미리 보기 · ${g.steps.length}단계</summary>${ol}</details>`)(`<ol class="steps" id="tsteps">${g.steps.map((s, i) => `<li${i === k ? ' aria-current="step"' : ''}><time>${clock(ts[i])}</time><span>${esc(s[1])}</span></li>`).join('')}</ol>`) : ''}
+      ${g.why || g.trad ? `<details class="why"><summary>근거 보기 · 연구와 요가 경전</summary>
+        ${g.why ? `<div><b>연구에서</b><p>${esc(g.why)}</p></div>` : ''}${g.trad ? `<div><b>요가 전통에서</b><p>${esc(g.trad)}</p></div>` : ''}
+        <p class="src1">출처 ${g.refs.map(refA).join(' · ')}</p><p class="hint">앱을 위해 풀어 쓴 요약이에요. 직접 인용이 아니에요.</p></details>` : ''}
+    </section>`;
+  }
+  const alarmHTML = () => {
+    const seg = (k, lb, os) => `<div class="fld"><span class="lb">${lb}</span><div class="seg" role="group" aria-label="${lb}">${os.map(([v, t]) => `<button data-act="alset" data-k="${k}" data-v="${v}" aria-pressed="${String(TM[k]) === v}">${t}</button>`).join('')}</div></div>`;
+    return `<section class="alarm" aria-label="싱잉볼 알람"><div class="ah"><b>싱잉볼 알람</b><button class="btn sm" data-act="altest">미리 듣기</button></div>
+      ${seg('al', '끝날 때', [['1', '1번'], ['3', '3번'], ['loop', '끌 때까지'], ['off', '끄기']])}
+      ${seg('iv', '중간에', [['0', '없음'], ['3', '3분마다'], ['5', '5분마다'], ['10', '10분마다']])}
+      <label class="check"><input type="checkbox" data-tf="sb" ${TM.sb ? 'checked' : ''}><span>시작할 때도 한 번 울리기</span></label>
+      <p class="hint">${TM.al === 'loop' ? '‘끌 때까지’는 최대 3분 동안 울려요. ' : ''}휴대폰은 화면을 켜 두고 무음 모드를 풀어야 들려요.</p></section>`;
+  };
+  function doHTML() {
+    const idle = TM.st === 'idle', busy = TM.st === 'run' || TM.st === 'pause';
+    const g = curG(), pc = curPace(g);
+    const left = idle ? TM.dur : TM.dur - elapsed();
+    const btns = idle ? `<button class="btn pri" data-act="tstart">시작</button>`
+      : TM.st === 'run' ? `<button class="btn" data-act="tpause">일시 정지</button><button class="btn" data-act="tstop">종료</button>`
+      : TM.st === 'pause' ? `<button class="btn pri" data-act="tresume">재개</button><button class="btn" data-act="tstop">종료</button>` : '';
+    const opts = TM.st === 'done' ? '' : `<div class="opts">
+        ${g.steps.length ? `<label class="check"><input type="checkbox" data-tf="cue" ${TM.cue ? 'checked' : ''}><span>단계가 바뀔 때 작은 종</span></label>` : ''}
+        ${g.steps.length && SP ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && voiceOK() ? 'checked' : ''} ${voiceOK() ? '' : 'disabled'}><span>음성으로 읽어 주기${voiceOK() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
+        ${pc ? `<label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label>` : ''}
+      </div>`;
+    const timer = `<div class="card timer">
+        ${idle ? `<div class="seg" role="group" aria-label="시간">${[5, 10, 15, 20].map(m => `<button data-act="tdur" data-v="${m}" aria-pressed="${TM.dur === m * 60}">${m}분</button>`).join('')}</div>` : `<p class="gname">${esc(g.name)}</p>`}
+        ${pc && TM.st !== 'done' ? `<div class="pacer" id="pcr" aria-hidden="true"><i></i><div><b></b><small></small></div></div>` : ''}
+        ${busy && g.steps.length ? `<p class="cue" id="tcue" aria-live="polite">${cueHTML(g, TM.ci ?? -1)}</p>` : ''}
+        <div class="disp" id="tdisp" aria-live="off">${clock(left)}</div>
+        <div class="bar" aria-hidden="true"><i id="tbar" style="width:${idle ? 0 : (elapsed() / TM.dur * 100).toFixed(1)}%"></i></div>
+        <p class="sub">${TM.st === 'run' ? '진행 중이에요. 일찍 끝내도 실제로 한 시간만큼 저장할 수 있어요.' : TM.st === 'pause' ? `일시 정지 · 지금까지 ${fdur(elapsed())}` : TM.st === 'done' ? `마쳤어요 · 실제 진행 ${fdur(elapsed())}` : `${TM.dur / 60}분 · ${esc(g.name)}${g.steps.length ? ` · 안내 ${g.steps.length}단계` : ''}${rings() ? ' · 끝나면 싱잉볼이 울려요' : ''}`}</p>
+        ${TM.st === 'done' && ringEnd > Date.now() ? '<button class="btn lime" id="ringoff" data-act="aloff">알람 끄기</button>' : ''}
+        ${opts}
+        ${idle || TM.st === 'pause' ? alarmHTML() : ''}
+        <div class="row">${btns}</div>
+      </div>`;
+    if (!idle) return `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
+    return `${courseToday()}<p class="disc">가이드 문구는 요가 경전과 명상 연구를 참고해 앱을 위해 새로 쓴 안내예요. 경전이나 논문의 직접 인용이 아니고, 『요가 디피카』의 시간표나 명상법 목록도 아니에요. 각 가이드의 ‘근거 보기’에서 참고 자료를 볼 수 있어요. 처음이라면 ‘이해하기’의 앉는 자리와 안전 안내를 먼저 읽어 보세요.</p>
+      <div class="gpick" role="group" aria-label="명상 가이드">${MED.G.map(x => `<button data-act="mtype" data-v="${x.id}" aria-pressed="${x.id === g.id}"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><span>${esc(x.pick)}</span></button>`).join('')}</div>
+      ${guideHTML(g, false)}${timer}`;
+  }
+  function afterHTML() {
+    const date = TM.date || today(), g = MED.byId(TM.type);
+    const ys = S.yoga.filter(r => r.date === date);
+    return `<div class="card after"><h3>${TM.saved && get('med', TM.saved) ? '저장했어요' : '이번 명상을 남길까요?'}</h3>
+      <p class="small mute">실제 진행한 시간 <b>${fdur(elapsed())}</b> · ${MTYPE[TM.type] || ''}</p>
+      <div class="cols"><div class="fld"><label for="t-date">날짜</label><div class="dateline"><input type="date" id="t-date" data-tf="date" value="${date}"><span class="wd" id="t-wd">${wd(date)}요일</span></div></div>
+      <div class="fld"><label for="t-focus">집중 대상</label><input type="text" id="t-focus" data-tf="focus" value="${esc(TM.focus)}" list="focuslist" placeholder="예: 호흡, 소리, 손바닥 감각"></div></div>
+      <div class="fld"><label for="t-note">한 줄 소감</label><input type="text" id="t-note" data-tf="note" value="${esc(TM.note)}" placeholder="${esc(g ? g.q : '주의가 다른 곳으로 갔을 때, 무엇이 돌아오는 데 도움이 됐나요?')}"></div>
+      ${ys.length ? `<div class="fld"><label for="t-pid">이날 요가 수련과 연결 <small>(선택)</small></label><select id="t-pid" data-tf="pid"><option value="">연결하지 않음</option>${ys.map(y => `<option value="${esc(y.id)}" ${TM.pid === y.id ? 'selected' : ''}>${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" id="t-inc" data-tf="inc" ${TM.inc ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">수련 중에 한 명상이면 체크하세요. 하루 합계에 따로 더하지 않아요.</span></span></label></div>` : ''}
+      <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${TM.saved ? '새 명상 준비' : '저장하지 않고 닫기'}</button>${TM.saved && get('med', TM.saved) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
+      ${(nx => nx ? `<div class="ctoday"><p><b>8주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}">이어서 준비하기</button></div>` : '')(courseThen())}
+    </div>`;
+  }
+
+  /* ---------- 시트 ---------- */
+  function openL(t, d) { L.push({ t, d: d || {}, back: document.activeElement }); drawLayers(); }
+  function closeL() {
+    const l = L.pop(); drawLayers();
+    if (l && l.back && document.contains(l.back)) l.back.focus({ preventScroll: true });
+  }
+  function drawLayers() {
+    const host = $('#layers');
+    while (host.children.length > L.length) host.lastElementChild.remove();
+    L.forEach((l, i) => { if (!host.children[i] || host.children[i].dataset.t !== l.t || l.redraw) { l.redraw = false; drawLayer(i); } });
+    document.body.classList.toggle('locked', L.length > 0);
+  }
+  function drawLayer(i) {
+    const host = $('#layers'), l = L[i];
+    let el = host.children[i];
+    if (!el) { el = document.createElement('div'); host.appendChild(el); }
+    el.className = 'layer'; el.dataset.i = i; el.dataset.t = l.t;
+    const r = LAYERS[l.t](l, i);
+    el.innerHTML = `<div class="scrim" data-act="close"></div><section class="panel${r.narrow ? ' narrow' : ''}${r.dlg ? ' dlg' : ''}" role="dialog" aria-modal="true" aria-labelledby="lt-${i}">
+      <div class="ph2"><h2 id="lt-${i}">${r.title}</h2><button class="x" data-act="close" aria-label="닫기">${IC.x}</button></div>
+      <div class="pb">${r.body}</div>${r.foot ? `<div class="pf">${r.foot}</div>` : ''}</section>`;
+    const f = $('[autofocus]', el) || $('.x', el);
+    if (f) f.focus({ preventScroll: true });
+  }
+  const redraw = i => { if (L[i]) drawLayer(i); };
+
+  function medLinkHTML(d) {
+    const ys = S.yoga.filter(r => r.date === d.date && r.id !== d.id);
+    if (!ys.length) return `<p class="hint">같은 날 요가 기록이 있으면 여기서 연결할 수 있어요.</p>`;
+    return `<div class="fld"><label for="r-pid">이날 요가 수련과 연결 <small>(선택)</small></label><select id="r-pid" data-f="practiceId"><option value="">연결하지 않음</option>${ys.map(y => `<option value="${esc(y.id)}" ${d.practiceId === y.id ? 'selected' : ''}>${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</option>`).join('')}</select></div>
+      <label class="check"><input type="checkbox" id="r-inc" data-f="inPractice" ${d.inPractice ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">예를 들어 요가 60분 중 5분을 명상했다면 체크하세요. 하루 합계는 60분, 명상 항목에는 5분으로 보여요.</span></span></label>`;
+  }
+  const LAYERS = {
+    rec(l) {
+      const d = l.d, yoga = d.kind === 'yoga';
+      const has200 = yoga && d.poses.some(x => canon(x.k) === 'LOY-200');
+      const mudra = yoga && d.poses.some(x => ['LOY-046', 'LOY-058'].includes(canon(x.k)));
+      const body = `<div class="cols"><div class="fld"><label for="r-date">날짜</label><div class="dateline"><input type="date" id="r-date" data-f="date" value="${esc(d.date)}" required><span class="wd" id="r-wd">${isDate(d.date) ? wd(d.date) + '요일' : ''}</span></div></div>
+        <div class="fld"><span class="lb">분류</span><div class="seg" role="group" aria-label="분류">${[['yoga', '요가'], ['med', '명상']].map(([v, t]) => `<button data-act="rkind" data-v="${v}" aria-pressed="${d.kind === v}" ${d.id && d.kind !== v ? 'disabled' : ''}>${t}</button>`).join('')}</div></div></div>
+        ${yoga ? `<div class="cols"><div class="fld"><label for="r-min">수련 시간 <small>(분)</small></label><input type="number" inputmode="numeric" min="0" id="r-min" data-f="minutes" value="${esc(d.minutes)}" placeholder="예: 60"></div>
+          <div class="fld"><label for="r-title">수업명</label><input type="text" id="r-title" data-f="title" value="${esc(d.title)}" placeholder="예: 아침 아헹가 수업"></div>
+          <div class="fld"><label for="r-place">장소</label><input type="text" id="r-place" data-f="place" value="${esc(d.place)}"></div>
+          <div class="fld"><label for="r-teacher">선생님</label><input type="text" id="r-teacher" data-f="teacher" value="${esc(d.teacher)}"></div></div>
+          <div class="fld"><label for="r-memo">메모</label><textarea id="r-memo" data-f="memo" placeholder="오늘 몸에서 느낀 점이나 기억하고 싶은 선생님의 말은?">${esc(d.memo)}</textarea></div>
+          <div class="fld"><span class="lb">아사나 <small>· 자세만 골라도 저장돼요</small></span>
+          ${has200 ? `<p class="hint">샤바사나(200)는 이완 자세로 기록돼요. 명상 시간에는 더하지 않아요. 그날 명상도 했다면 저장 뒤 기록의 ‘명상 연결’로 따로 남겨 주세요.</p>` : ''}
+          ${mudra ? `<p class="hint">046·058은 무드라로 기록되고, 별도의 명상 세션으로 세지 않아요.</p>` : ''}
+          ${pickerHTML(l)}</div>`
+        : `<div class="fld"><span class="lb">명상 종류</span><div class="seg" role="group" aria-label="명상 종류">${Object.entries(MTYPE).map(([v, t]) => `<button data-act="rmtype" data-v="${v}" aria-pressed="${d.mtype === v}">${t}</button>`).join('')}</div></div>
+          <div class="cols"><div class="fld"><label for="r-mmin">실제 시간 <small>(분)</small></label><input type="number" inputmode="decimal" min="0" step="0.5" id="r-mmin" data-f="mmin" value="${esc(d.mmin)}" placeholder="예: 10">${d.sec0 != null && d.mmin === d.mmin0 ? `<span class="hint">타이머 기록 ${fdur(d.sec0)}</span>` : ''}</div>
+          <div class="fld"><label for="r-focus">집중 대상</label><input type="text" id="r-focus" data-f="focus" value="${esc(d.focus)}" list="focuslist" placeholder="예: 호흡, 소리, 발바닥 감각"></div></div>
+          <div class="fld"><label for="r-mmemo">메모</label><textarea id="r-mmemo" data-f="mmemo" placeholder="주의가 다른 곳으로 갔을 때, 무엇이 돌아오는 데 도움이 됐나요?">${esc(d.mmemo)}</textarea></div>
+          <div class="box" id="r-link">${medLinkHTML(d)}</div>`}`;
+      return { title: d.id ? '기록 고치기' : '기록 남기기', body, foot: `<span class="sp">날짜와 분류 외에는 모두 선택 사항이에요</span><button class="btn ghost" data-act="close">취소</button><button class="btn pri" data-act="saverec">저장</button>` };
+    },
+    pose(l) {
+      const p = pz(l.d.key), k = p.key;
+      const hist = S.yoga.filter(r => (r.poses || []).some(x => canon(x.k) === k)).sort(byDateDesc);
+      const notes = S.notes.filter(n => (n.poses || []).some(x => canon(x) === k)).sort(byDateDesc);
+      const c = p.custom && get('custom', k);
+      const note = (S.pn[k] && S.pn[k].t) || '';
+      const plate = (p.aliases || []).filter(a => /^도판 /.test(a));
+      const aliases = (p.aliases || []).filter(a => !/^도판 /.test(a));
+      const inPick = L.some(x => x.t === 'rec' || x.t === 'note');
+      const body = `<div class="pd"><div class="big">${p.n ? img(p, true) : '<span class="ph" role="img" aria-label="그림 없음">내가 추가한 자세라 그림이 없어요</span>'}</div>
+        <div class="nm"><span class="small mute">${p.custom ? '내가 추가한 자세' : `Light on Yoga 항목 ${p.no}${plate.length ? ' · ' + esc(plate.join(', ')) : ''}`}</span>
+          <h3>${esc(p.ko)}</h3>${p.roman ? `<span>${esc(p.roman)}</span>` : ''}
+          <div class="row">${p.kind === '무드라' ? '<span class="tag">무드라</span>' : ''}${k === 'LOY-200' ? '<span class="tag">이완 자세</span>' : ''}${POSE_REVIEW[p.n] ? '<span class="tag">검토할 그림</span>' : ''}</div>
+          ${POSE_REVIEW[p.n] ? `<p class="small mute">그림에서 확인할 점: ${esc(POSE_REVIEW[p.n])}</p>` : ''}
+          ${p.sub ? `<p>${esc(p.sub)}</p>` : ''}
+          ${aliases.length ? `<p class="small mute">검색어: ${esc(aliases.join(', '))}</p>` : ''}
+          <div class="row" style="margin-top:6px"><button class="btn sm" data-act="fav" data-key="${esc(k)}" aria-pressed="${isFav(k)}">${isFav(k) ? IC.starF : IC.star}${isFav(k) ? '즐겨찾기 해제' : '즐겨찾기'}</button>
+          ${inPick ? `<button class="btn sm lime" data-act="pickfrom" data-key="${esc(k)}">${IC.plus}선택에 추가</button>` : `<button class="btn sm lime" data-act="addtoday" data-key="${esc(k)}">${IC.plus}오늘 수련에 추가</button>`}</div>
+          ${k === 'LOY-200' ? `<p class="hint">샤바사나는 이완 자세로 기록해요. 그날 명상도 했다면 수련 기록의 ‘명상 연결’로 따로 남길 수 있어요.</p>` : ''}
+        </div></div>
+        <div class="fld"><label for="pn-${esc(k)}">내 메모</label><textarea id="pn-${esc(k)}" data-pn="${esc(k)}" placeholder="이 자세에서 기억하고 싶은 감각이나 주의할 점">${esc(note)}</textarea></div>
+        <section><h3 style="margin-bottom:8px">이 자세를 한 날 <span class="mute small">${hist.length}번</span></h3><div class="hist">${hist.map(r => { const pos = (r.poses || []).map((x, n) => canon(x.k) === k ? n + 1 : 0).filter(Boolean); return `<button data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="d">${fdateY(r.date)} · ${pos.join(', ')}번째${r.title ? ' · ' + esc(r.title) : ''}</span>${r.memo ? `<span class="t">${esc(r.memo)}</span>` : ''}</button>`; }).join('') || '<p class="hint">아직 이 자세를 기록한 날이 없어요.</p>'}</div></section>
+        <section><h3 style="margin-bottom:8px">연결한 책 메모 <span class="mute small">${notes.length}개</span></h3><div class="hist">${notes.map(n => { const b = get('books', n.bookId); return `<button data-act="book" data-id="${esc(n.bookId)}" data-note="${esc(n.id)}"><span class="d">『${esc(b ? b.title : '책')}』${n.loc ? ' · ' + esc(n.loc) : ''}${n.date ? ' · ' + sdate(n.date) : ''}</span><span class="t">${esc(n.quote || n.summary || n.question || '')}</span></button>`; }).join('') || '<p class="hint">독서 노트의 메모에서 이 자세를 연결하면 여기에 모여요.</p>'}</div></section>
+        ${c ? `<section class="box"><h3>내 자세 관리</h3><div class="fld"><label for="c-name">이름</label><input type="text" id="c-name" value="${esc(c.ko)}"></div><button class="btn sm" data-act="crename" data-key="${esc(k)}">이름 저장</button>
+          <div class="fld"><label for="c-link">기본 목록 항목과 연결 <small>(예: 033)</small></label><input type="text" id="c-link" inputmode="numeric" placeholder="001–200 중 같은 자세의 번호"></div><p class="hint">예전에 직접 추가한 자세가 기본 목록의 자세와 같다면 번호를 적어 연결하세요. 일지와 메모는 그대로 남고, 같은 이름이라도 자동으로 합치지 않아요.</p>
+          <div class="row"><button class="btn sm" data-act="clink" data-key="${esc(k)}">연결</button><button class="btn sm ghost warn" data-act="cdel" data-key="${esc(k)}">내 자세 삭제</button></div></section>` : ''}`;
+      return { title: p.custom ? '내 자세' : `${p.no} ${esc(p.ko)}`, body };
+    },
+    bookpick() {
+      const body = `<div class="box"><h3>새 책 서가에 올리기</h3>${bookFields({}, 'nb')}</div>
+        ${S.books.length ? `<section><h3 style="margin-bottom:8px">서가에 있는 책에 메모 남기기</h3><div class="hist">${[...S.books].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(b => `<button data-act="newnote" data-id="${esc(b.id)}"><span class="d">${esc(b.title)}</span><span class="t mute">${esc(b.author || '')}</span></button>`).join('')}</div></section>` : ''}`;
+      return { title: '책 기록하기', body, foot: `<button class="btn ghost" data-act="close">닫기</button><button class="btn pri" data-act="savebook">서가에 올리기</button>` };
+    },
+    bookedit(l) {
+      return { title: '책 정보 고치기', body: bookFields(get('books', l.d.id) || {}, 'nb'), foot: `<button class="btn ghost" data-act="close">취소</button><button class="btn pri" data-act="savebook" data-id="${esc(l.d.id)}">저장</button>` };
+    },
+    note(l) {
+      const d = l.d, b = get('books', d.bookId);
+      const ys = isDate(d.pdate) ? S.yoga.filter(r => r.date === d.pdate) : [];
+      const linked = d.practices.map(id => get('yoga', id)).filter(Boolean);
+      const body = `<p class="small mute">『${esc(b ? b.title : '책')}』${b && b.author ? ' · ' + esc(b.author) : ''}</p>
+        ${d.ctx ? `<p class="hint">${esc(d.ctx)}</p>` : ''}
+        <div class="cols"><div class="fld"><label for="n-date">날짜</label><div class="dateline"><input type="date" id="n-date" data-f="date" value="${esc(d.date)}"><span class="wd" id="n-wd">${isDate(d.date) ? wd(d.date) + '요일' : ''}</span></div></div>
+        <div class="fld"><label for="n-loc">장 또는 쪽수</label><input type="text" id="n-loc" data-f="loc" value="${esc(d.loc)}" placeholder="예: 3장, 120쪽"></div></div>
+        <div class="fld"><label for="n-quote">직접 옮긴 문장</label><textarea id="n-quote" data-f="quote" placeholder="책에서 그대로 옮기고 싶은 문장">${esc(d.quote)}</textarea></div>
+        <div class="fld"><label for="n-sum">내 말로 쓴 요약</label><textarea id="n-sum" data-f="summary" placeholder="읽은 내용을 내 말로 줄여 적어요">${esc(d.summary)}</textarea></div>
+        <div class="fld"><label for="n-q">수련에서 떠오른 질문</label><textarea id="n-q" data-f="question" placeholder="매트 위에서 확인해 보고 싶은 것">${esc(d.question)}</textarea></div>
+        <div class="fld"><span class="lb">관련 아사나 <small>(선택)</small></span>${pickerHTML(l)}</div>
+        <div class="fld"><span class="lb">관련 수련 <small>(선택) · 날짜를 고르면 그날의 요가 기록이 보여요</small></span>
+          ${linked.length ? `<div class="row">${linked.map(y => `<button class="chip" data-act="nunlink" data-id="${esc(y.id)}" aria-label="${sdate(y.date)} 수련 연결 빼기">${sdate(y.date)}${y.title ? ' · ' + esc(y.title) : ''} ${IC.x.replace('<svg', '<svg style="width:14px;height:14px"')}</button>`).join('')}</div>` : ''}
+          <div class="box"><div class="dateline"><input type="date" id="n-pdate" data-f="pdate" value="${esc(d.pdate)}" aria-label="수련 날짜"><span class="wd" id="n-pwd">${isDate(d.pdate) ? wd(d.pdate) + '요일' : ''}</span></div>
+          <div class="row" id="n-plist">${ys.length ? ys.map(y => `<button class="chip" data-act="nlink" data-id="${esc(y.id)}" aria-pressed="${d.practices.includes(y.id)}">${d.practices.includes(y.id) ? '✓ ' : ''}${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</button>`).join('') : '<span class="hint">이날 요가 기록이 없어요.</span>'}</div></div></div>`;
+      return { title: d.id ? '메모 고치기' : '메모 남기기', body, foot: `<button class="btn ghost" data-act="close">취소</button><button class="btn pri" data-act="savenote">저장</button>` };
+    },
+    shelfpick(l) {
+      const body = `<p>${esc(l.d.msg || '메모를 남길 책을 내 서가에서 고르세요.')}</p>
+        ${S.books.length ? `<div class="hist">${S.books.map(b => `<button data-act="shelfgo" data-id="${esc(b.id)}"><span class="d">${esc(b.title)}</span><span class="t mute">${esc([b.author, b.edition].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>` : '<p class="empty">서가가 비어 있어요.</p>'}
+        <div class="box"><h3>새 책으로 올리고 연결</h3>${bookFields(l.d.prefill || {}, 'nb')}<button class="btn" data-act="shelfnew">서가에 올리고 메모 쓰기</button></div>`;
+      return { title: '내 서가에서 고르기', body };
+    },
+    one(l) {
+      return { title: '동작 고르기', body: `<p class="hint">움직이는 명상에서 주의를 둘 동작을 직접 골라요.</p>${pickerHTML(l)}` };
+    },
+    backup() {
+      const n = { y: S.yoga.length, m: S.med.length, b: S.books.length, nt: S.notes.length, c: S.custom.length };
+      const body = `<div class="box"><h3>저장 상태</h3><p class="sync ${syncCls()}" style="padding:0"><i></i>${syncText()}</p>
+        <p class="small mute">지금 기록: 요가 ${n.y} · 명상 ${n.m} · 책 ${n.b} · 독서 메모 ${n.nt} · 내 자세 ${n.c}</p></div>${window.PWA ? window.PWA.html() : ''}
+        <div class="box"><h3>백업 내보내기</h3><p class="hint">모든 기록을 JSON 파일 하나로 저장해요. 다른 기기에서 ‘복원’으로 불러올 수 있어요.</p>
+        <div class="row"><button class="btn pri" data-act="export">백업 파일 저장</button><button class="btn" data-act="copybk">백업 내용 복사</button></div></div>
+        <div class="box"><h3>복원</h3><p class="hint">백업 파일을 고르거나 복사해 둔 내용을 붙여 넣으세요. 먼저 내용을 보여 드리고, 지금 기록에 합칠지 바꿀지 고르게 해요.</p>
+        <div class="fld"><label for="rfile">백업 파일</label><input type="file" id="rfile" accept=".json,application/json"></div>
+        <div class="fld"><label for="rtext">또는 붙여 넣기</label><textarea id="rtext" placeholder="{ &quot;v&quot;: 1, ... }" style="min-height:80px"></textarea><button class="btn sm" data-act="rparse">붙여 넣은 내용 확인</button></div>
+        <div id="rprev"></div></div>`;
+      return { title: '백업과 복원', body, foot: `<button class="btn ghost" data-act="open" data-t="sources">출처와 자료 기준</button><button class="btn" data-act="close">닫기</button>` };
+    },
+    /* 휴대폰으로 열기 */
+    qr() {
+      const q = qrcode(0, 'M'); q.addData(APPURL); q.make();
+      const n = q.getModuleCount(); let d = '';
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+      const body = `<div class="qr"><svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="앱 주소 QR 코드" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path fill="#000" d="${d}"/></svg>
+        <p>휴대폰 카메라로 비추고 나타나는 링크를 누르세요.</p>
+        <p class="hint">${CLOUD ? 'PC에서 쓰는 메일로 휴대폰에서도 로그인하면 같은 기록이 보여요.' : 'PC와 같은 Claude 계정(메일)으로 로그인해야 열리고, 같은 기록이 보여요.'}</p>
+        <p class="qru">${esc(APPURL)}</p></div>`;
+      return { title: '휴대폰으로 열기', narrow: true, body, foot: '<button class="btn" data-act="copyurl">주소 복사</button><button class="btn pri" data-act="close">닫기</button>' };
+    },
+    /* 로그인과 내 계정: 웹사이트용 앱에서만 */
+    account(l) {
+      const u = CLOUD && CLOUD.user, d = l.d;
+      if (u) return { title: '내 계정', narrow: true, body: acctCard(), foot: '<button class="btn" data-act="close">닫기</button>' };
+      return { title: '로그인', narrow: true, body: '<p>로그인이 필요해요.</p>' };
+    },
+    sources() {
+        const src = [
+        ['B.K.S. 아헹가, 『요가 디피카』(Light on Yoga)', '아사나 명칭과 자세 확인의 기준', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
+        ['Iyengar Yoga UK, Asanas Level 1 목록', '아사나 목록 대조', 'https://iyengaryoga.org.uk/wp-content/uploads/2023/09/Asanas-Level-1.pdf'],
+        ['Light on Yoga 항목 색인 (1979 Schocken 개정 문고판 기반)', '항목 번호와 자세 구별', 'https://yogaman101.com/loyi3.htm'],
+        ['Yoga Sanskrit', '산스크리트어 표기 대조', 'https://yogasanskrit.org/?page_id=331'],
+        ['Light on Yoga 서론', '명상 개념(여덟 단계) 참고', 'https://www.everand.com/book/569326610/Light-on-Yoga-The-Definitive-Guide-to-Yoga-Practice'],
+        ['파탄잘리 『요가 수트라』 해설 (Swami Jnaneshvara)', '3.1–3.2 다라나·디야나 해설의 바탕', 'https://swamij.com/pdf/yogasutrasinterpretive.pdf#page=36']
+      ];
+      const use = { ys: '명상 가이드의 경전 요약 (1.12–1.14, 1.33, 1.34, 2.46–2.47, 2.50, 2.54, 3.1)', hyp2: '호흡 가이드의 경전 요약 (2.2, 2.15–2.18)', hyp4: '소리 듣기 가이드의 경전 요약 (나다 아누산다나)', gita: '앉는 자리 요약 (6.11–6.13)', lutz: '집중·열린 알아차림 구분, 여러 가이드의 근거', goyal: '명상 프로그램 효과의 크기와 근거 수준', lev: '호흡 세기 가이드', zac: '느린 호흡 가이드', bal: '긴 날숨 호흡 가이드', hof: '자애 가이드', kz: '몸 훑기 가이드 (MBSR의 첫 보고)', nccih: '안전 안내', far: '안전 안내 (부작용 빈도)', mind: '호흡 알아차림·움직임 가이드 문구 참고', nhs: '호흡 알아차림 가이드 문구 참고' };
+      const medSrc = kind => Object.entries(MED.R).filter(([, r]) => r[3] === kind).map(([k, r]) => [r[1], use[k] || '', r[2]]);
+      const list = xs => `<div class="src">${xs.map(([t, w, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${t}</b><span>${w}</span><span>${u}</span></a>`).join('')}</div>`;
+      const body = `<h3 class="srch">아사나와 명상 개념</h3>${list(src)}
+        <h3 class="srch">명상 가이드: 요가 경전 (공개된 영어 번역)</h3>${list(medSrc('text'))}
+        <h3 class="srch">명상 가이드: 연구와 공공기관 자료</h3>${list(medSrc('paper'))}
+        <h3 class="srch">명상 가이드: 현대 마음챙김 안내</h3>${list(medSrc('guide'))}
+        <div class="box"><h3>자료 기준</h3><ul style="margin:0;padding-left:18px;display:grid;gap:6px;line-height:1.6">
+          <li>번호와 자세 식별은 1979년 Schocken 개정 문고판 기반 공개 색인을 우선하고, 산스크리트어 표기는 보조 자료와 대조했어요. 001–200이 한 번씩 등록되어 있어요.</li>
+          <li>색인 번호는 Light on Yoga의 항목 번호예요. 도판 번호, 페이지, 난이도와는 별개예요. 내 판본의 페이지나 사진 번호는 직접 확인한 경우에만 메모에 적어 주세요.</li>
+          <li>한글 이름은 검색용 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요.</li>
+          <li>046 샨무키 무드라와 058 마하 무드라는 무드라로 표시하고 명상 세션으로 따로 세지 않아요. 082와 135는 둘 다 Eka Pada Sirsasana이며 부제와 그림으로 구별해요. 200 샤바사나는 이완 자세로 기록해요.</li>
+          <li>자세 그림 200개는 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
+          <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
+          <li>명상 가이드 문구는 위 경전 번역과 연구, 현대 마음챙김 안내를 참고해 앱을 위해 새로 쓴 안내예요. 경전 요약은 영어 번역을 바탕으로 풀어 쓴 것이라 직접 인용이 아니고, 절 번호는 번역본마다 조금 다를 수 있어요. 『요가 디피카』의 시간표나 명상법 목록도 아니에요.</li>
+          <li>‘8주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, MBSR의 8주 형식, 집중에서 열린 알아차림으로 가는 순서(Lutz 외 2008), 『요가 수트라』 2.29의 여덟 단계 순서를 바탕으로 앱이 짠 과정이에요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
+          <li>연구 요약은 논문 초록과 본문, 미국 국립보건원(NCCIH) 자료를 바탕으로 했어요. 효과는 대체로 작거나 중간 정도이고, 의학적 치료를 대신하지 않아요. 호흡 속도(4초·6초 등)와 날숨 길이 같은 세부 값은 연구에서 정하지 않은 부분을 앱이 정한 기본값이에요.</li>
+        </ul></div>`;
+      return { title: '출처와 자료 기준', body };
+    },
+    confirm(l) {
+      return { title: esc(l.d.title || '확인'), narrow: true, dlg: true, body: `<p>${esc(l.d.msg)}</p>`, foot: `<button class="btn" data-act="close" autofocus>취소</button><button class="btn pri" data-act="cok" style="background:${l.d.danger ? 'var(--warn)' : 'var(--ink)'};border-color:transparent">${esc(l.d.ok || '확인')}</button>` };
+    }
+  };
+  function bookFields(b, p) {
+    return `<div class="fld"><label for="${p}-title">책 제목 <small>(필수)</small></label><input type="text" id="${p}-title" value="${esc(b.title)}" placeholder="예: 요가 디피카" autofocus></div>
+      <div class="cols"><div class="fld"><label for="${p}-author">저자</label><input type="text" id="${p}-author" value="${esc(b.author)}"></div>
+      <div class="fld"><span class="lb">상태</span><div class="seg" role="group" aria-label="읽기 상태" id="${p}-status" data-v="${esc(b.status || '')}">${[['', '정하지 않음'], ['reading', '읽는 중'], ['done', '완독']].map(([v, t]) => `<button data-act="bstat" data-v="${v}" aria-pressed="${(b.status || '') === v}">${t}</button>`).join('')}</div></div></div>
+      <details class="more"${b.translator || b.publisher || b.edition || b.start ? ' open' : ''}><summary>번역자, 출판사, 판본, 읽은 기간 적기</summary>
+      <div class="cols" style="margin-top:8px"><div class="fld"><label for="${p}-tr">번역자</label><input type="text" id="${p}-tr" value="${esc(b.translator)}"></div>
+      <div class="fld"><label for="${p}-pub">출판사</label><input type="text" id="${p}-pub" value="${esc(b.publisher)}"></div>
+      <div class="fld"><label for="${p}-ed">판본</label><input type="text" id="${p}-ed" value="${esc(b.edition)}" placeholder="예: 개정판, 2판"></div>
+      <div class="fld"><label for="${p}-start">읽기 시작</label><input type="date" id="${p}-start" value="${esc(b.start)}"></div>
+      <div class="fld"><label for="${p}-end">다 읽은 날</label><input type="date" id="${p}-end" value="${esc(b.end)}"></div></div></details>`;
+  }
+  function readBook(el, base) {
+    const v = id => tr(($('#nb-' + id, el) || {}).value);
+    const title = v('title');
+    if (!title) return null;
+    return Object.assign(base || { id: rid('b_') }, { title, author: v('author'), translator: v('tr'), publisher: v('pub'), edition: v('ed'), start: v('start'), end: v('end'), status: ($('#nb-status', el) || {}).dataset?.v || '' });
+  }
+  function ask(title, msg, ok, fn, danger) { openL('confirm', { title, msg, ok, danger }); L[L.length - 1].fn = fn; }
+
+  /* ---------- 기록 시트 열기 ---------- */
+  function openRec(o) {
+    o = o || {};
+    if (o.id) {
+      if (o.kind === 'yoga') { const r = get('yoga', o.id); if (!r) return; openL('rec', { id: r.id, kind: 'yoga', date: r.date, minutes: r.minutes ?? '', title: r.title || '', place: r.place || '', teacher: r.teacher || '', memo: r.memo || '', poses: (r.poses || []).map(x => ({ ...x })), pk: Object.assign(newPk(), { open: false }) }); }
+      else { const m = get('med', o.id); if (!m) return; const mm = m.sec != null ? String(Math.round(m.sec / 6) / 10) : ''; openL('rec', { id: m.id, kind: 'med', date: m.date, mtype: m.type || 'breath', mmin: mm, mmin0: mm, sec0: m.sec ?? null, focus: m.focus || '', mmemo: m.memo || '', practiceId: m.practiceId || '', inPractice: !!m.inPractice, sid: m.sid || null }); }
+      return;
+    }
+    openL('rec', { kind: o.kind || 'yoga', date: o.date || U.date || today(), minutes: '', title: '', place: '', teacher: '', memo: '', poses: (o.poses || []).map(k => ({ k, i: rid('s') })), pk: newPk(), mtype: 'breath', mmin: '', focus: '', mmemo: '', practiceId: o.practiceId || '', inPractice: false });
+  }
+  function saveRec(i) {
+    const d = L[i].d;
+    if (!isDate(d.date)) { toast('날짜를 확인해 주세요'); return; }
+    let savedId;
+    if (d.kind === 'yoga') {
+      const r = d.id ? { ...get('yoga', d.id) } : { id: rid('y_') };
+      const min = num(d.minutes);
+      Object.assign(r, { date: d.date, minutes: min == null ? null : Math.round(min), title: tr(d.title), place: tr(d.place), teacher: tr(d.teacher), poses: d.poses.map(x => ({ k: x.k, i: x.i })), memo: d.memo || '' });
+      put('yoga', r); savedId = r.id;
+      // 날짜를 바꾼 수련에 연결돼 있던 '수련 중 명상'은 연결을 풀어 날짜가 섞이지 않게 함
+      S.med.filter(m => m.practiceId === r.id && m.date !== r.date).forEach(m => put('med', Object.assign({ ...m }, { practiceId: null, inPractice: false })));
+    } else {
+      const r = d.id ? { ...get('med', d.id) } : { id: rid('m_') };
+      const min = num(d.mmin);
+      const sec = d.sec0 != null && d.mmin === d.mmin0 ? d.sec0 : min == null ? null : Math.round(min * 60);
+      const pid = d.practiceId && S.yoga.some(y => y.id === d.practiceId && y.date === d.date) ? d.practiceId : null;
+      Object.assign(r, { date: d.date, type: d.mtype || 'breath', sec, focus: tr(d.focus), memo: d.mmemo || '', practiceId: pid, inPractice: !!(pid && d.inPractice), sid: d.sid || r.sid || null });
+      put('med', r); savedId = r.id;
+    }
+    closeL();
+    U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); U.hl = savedId;
+    if (U.v === 'meditation' && d.kind === 'med') { U.mt = 'log'; render(); } else go('journal');
+    toast(`${fdate(d.date)} 기록을 저장했어요`);
+  }
+
+  /* ---------- 독서 메모 ---------- */
+  function openNote(bookId, o) {
+    o = o || {};
+    if (o.id) {
+      const n = get('notes', o.id); if (!n) return;
+      openL('note', { id: n.id, bookId: n.bookId, date: n.date || today(), loc: n.loc || '', quote: n.quote || '', summary: n.summary || '', question: n.question || '', poses: [...(n.poses || [])], practices: [...(n.practices || [])], pdate: n.date || today(), pk: Object.assign(newPk(), { open: false }) });
+      return;
+    }
+    const pre = o.practice && get('yoga', o.practice);
+    openL('note', { bookId, date: today(), loc: '', quote: '', summary: '', question: '', poses: [], practices: pre ? [pre.id] : [], pdate: pre ? pre.date : today(), ctx: o.ctx || '', pk: Object.assign(newPk(), { open: false }) });
+  }
+  function saveNote(i) {
+    const d = L[i].d;
+    const n = d.id ? { ...get('notes', d.id) } : { id: rid('n_') };
+    Object.assign(n, { bookId: d.bookId, date: isDate(d.date) ? d.date : today(), loc: tr(d.loc), quote: d.quote || '', summary: d.summary || '', question: d.question || '', poses: [...new Set(d.poses)], practices: d.practices.filter(id => get('yoga', id)) });
+    put('notes', n);
+    const b = get('books', d.bookId); if (b) put('books', { ...b });
+    closeL();
+    U.v = 'books'; U.book = d.bookId; U.bq = '';
+    go('books');
+    toast('독서 메모를 저장했어요');
+  }
+
+  /* ---------- 백업 ---------- */
+  const backupObj = () => ({ app: 'yoga-study', v: 1, exportedAt: new Date().toISOString(), yoga: S.yoga, med: S.med, books: S.books, notes: S.notes, custom: S.custom, fav: S.fav, pn: S.pn });
+  function normalizeIncoming(o) {
+    const s = tidy(o);
+    const known = new Set([...Object.keys(PBY), ...s.custom.map(c => c.id), ...S.custom.map(c => c.id)]);
+    // 예전 기록의 자세 표기를 고유 키로 맞춤. 모르는 이름은 버리지 않고 '내 자세'로 보존(같은 이름이 있어도 자동으로 합치지 않음)
+    const fix = k => {
+      const raw = String(k ?? '').trim();
+      if (known.has(raw)) return raw;
+      const m = raw.match(/^(?:LOY[-_ ]?)?0*(\d{1,3})$/i);
+      if (m && +m[1] >= 1 && +m[1] <= 200) return 'LOY-' + p2(+m[1]).padStart(3, '0');
+      const ex = s.custom.find(c => c.legacy === raw);
+      if (ex) return ex.id;
+      const c = { id: 'USR-' + Math.random().toString(36).slice(2, 9), ko: raw || '이름 없는 자세', roman: '', link: null, legacy: raw, createdAt: Date.now(), updatedAt: Date.now() };
+      s.custom.push(c); known.add(c.id); return c.id;
+    };
+    s.yoga.forEach(r => { r.poses = (Array.isArray(r.poses) ? r.poses : []).map(x => typeof x === 'object' && x ? { k: fix(x.k ?? x.key ?? x.id ?? x.name), i: x.i || rid('s') } : { k: fix(x), i: rid('s') }); });
+    s.notes.forEach(n => { n.poses = (Array.isArray(n.poses) ? n.poses : []).map(x => fix(typeof x === 'object' && x ? x.k ?? x.key ?? x.name : x)); n.practices = Array.isArray(n.practices) ? n.practices : []; });
+    const fav = {}; Object.entries(s.fav).forEach(([k, v]) => { fav[fix(k)] = typeof v === 'object' ? v : { on: !!v, u: Date.now() }; }); s.fav = fav;
+    const pn = {}; Object.entries(s.pn).forEach(([k, v]) => { pn[k.startsWith('_') ? k : fix(k)] = typeof v === 'object' ? v : { t: String(v), u: Date.now() }; }); s.pn = pn;
+    return s;
+  }
+  let incoming = null;
+  function preview(text) {
+    const box = $('#rprev'); if (!box) return;
+    try {
+      const o = JSON.parse(text);
+      if (!o || typeof o !== 'object' || !KINDS.some(k => Array.isArray(o[k]))) throw new Error('형식');
+      incoming = normalizeIncoming(o);
+      const c = k => incoming[k].length;
+      box.innerHTML = `<div class="box" style="background:var(--bg)"><p>불러올 내용: 요가 ${c('yoga')} · 명상 ${c('med')} · 책 ${c('books')} · 독서 메모 ${c('notes')} · 내 자세 ${c('custom')}</p>
+        <p class="hint">‘합치기’는 지금 기록을 지우지 않고 없는 기록만 더해요. 같은 기록은 더 최근에 고친 쪽을 남겨요.</p>
+        <div class="row"><button class="btn pri" data-act="rmerge">지금 기록에 합치기</button><button class="btn warn" data-act="rreplace">모두 바꾸기</button></div></div>`;
+    } catch (e) { incoming = null; box.innerHTML = `<p class="hint" style="color:var(--warn)">Yoga &amp; Meditation 백업 형식이 아니에요. 파일이나 붙여 넣은 내용을 확인해 주세요.</p>`; }
+  }
+  function merge(src) {
+    let add = 0;
+    KINDS.forEach(k => src[k].forEach(r => { const cur = get(k, r.id); if (!cur || (r.updatedAt || 0) > (cur.updatedAt || 0)) { put(k, { ...r }, true); push(r.id); if (!cur) add++; } }));
+    Object.entries(src.fav).forEach(([k, v]) => { if (!S.fav[k] || (v.u || 0) > (S.fav[k].u || 0)) { S.fav[k] = v; push('f_' + k); } });
+    Object.entries(src.pn).forEach(([k, v]) => { if (!S.pn[k] || (v.u || 0) > (S.pn[k].u || 0)) { S.pn[k] = v; push('p_' + k); } });
+    saveLocal(); return add;
+  }
+
+  /* ---------- 계정 동기화 (선택) ---------- */
+  const SY = { col: null, ready: false, remote: {}, q: new Set(), busy: false, state: 'local', timer: 0 };
+  const syncCls = () => !canStore ? 'err' : SY.state === 'on' ? 'on' : SY.state === 'err' ? 'err' : '';
+  const syncText = () => !canStore ? '이 브라우저에 저장할 수 없어요. 백업을 저장해 두세요.'
+    : SY.state === 'on' ? (CLOUD ? '내 계정에 동기화 중' : 'Claude 계정에 동기화 중') + ' · 같은 계정의 휴대폰과 PC에서 같은 기록을 봐요'
+    : SY.state === 'wait' ? '이 브라우저에 저장됨 · 계정 동기화 연결 중'
+    : SY.state === 'slow' ? '이 브라우저에 저장됨 · 동기화 서버에 아직 닿지 않았어요'
+    : SY.state === 'err' ? '이 브라우저에 저장됨 · 계정 동기화가 멈췄어요'
+    : '이 브라우저에 자동 저장 중';
+  function syncLabel() { const el = $('#sync1'); if (el) { el.className = 'sync ' + syncCls(); el.innerHTML = '<i></i>' + esc(syncText()); } $$('[data-acctstate]').forEach(e => { e.textContent = acctState(); }); $$('[data-accttext]').forEach(e => { e.textContent = acctText(); }); }
+  function localDoc(id) {
+    if (id.startsWith('f_')) { const k = id.slice(2), v = S.fav[k]; return v ? { k: 'fav', u: v.u || 0, d: { key: k, on: !!v.on } } : null; }
+    if (id.startsWith('p_')) { const k = id.slice(2), v = S.pn[k]; return v ? { k: 'pn', u: v.u || 0, d: { key: k, t: v.t || '' } } : null; }
+    for (const k of KINDS) { const r = get(k, id); if (r) return { k, u: r.updatedAt || 0, d: r }; }
+    const t = S.tomb[id]; return t ? { k: t.k, u: t.u, x: 1, d: null } : null;
+  }
+  function applyRemote(id, doc) {
+    const cur = localDoc(id);
+    if (cur && (cur.u || 0) >= (doc.u || 0)) return false;
+    if (doc.k === 'fav' && doc.d) { S.fav[doc.d.key] = { on: !!doc.d.on, u: doc.u }; return true; }
+    if (doc.k === 'pn' && doc.d) { S.pn[doc.d.key] = { t: String(doc.d.t || ''), u: doc.u }; return true; }
+    if (!KINDS.includes(doc.k)) return false;
+    if (doc.x) { S[doc.k] = S[doc.k].filter(r => r.id !== id); S.tomb[id] = { k: doc.k, u: doc.u }; return true; }
+    if (!doc.d || typeof doc.d !== 'object') return false;
+    const r = JSON.parse(JSON.stringify(doc.d)); r.id = id; r.updatedAt = doc.u;
+    const i = S[doc.k].findIndex(x => x.id === id); if (i < 0) S[doc.k].push(r); else S[doc.k][i] = r;
+    delete S.tomb[id]; return true;
+  }
+  function push(id) { if (!SY.col) return; SY.q.add(id); clearTimeout(SY.timer); SY.timer = setTimeout(flush, 700); }
+  async function flush() {
+    if (!SY.col || !SY.ready || SY.busy) return;
+    SY.busy = true; const col = SY.col;
+    try {
+      for (const id of [...SY.q]) {
+        if (SY.col !== col) break;
+        SY.q.delete(id);
+        const doc = localDoc(id); if (!doc) continue;
+        const r = SY.remote[id]; if (r && (r.u || 0) >= doc.u) continue;
+        const body = { k: doc.k, u: doc.u, x: doc.x ? 1 : 0, d: doc.d ? JSON.parse(JSON.stringify(doc.d)) : null };
+        try { await col.doc(id).set(body); if (SY.col === col) SY.remote[id] = body; }
+        catch (e) { if (SY.col !== col) break; if (e && (e.code === 'quota_exceeded' || e.code === 'revoked' || e.code === 'invalid_argument')) { SY.state = 'err'; syncLabel(); break; } SY.q.add(id); }
+      }
+    } finally { SY.busy = false; if (SY.q.size && SY.state === 'on') { clearTimeout(SY.timer); SY.timer = setTimeout(flush, 3000); } }
+  }
+  /* 기록의 주인: 이 브라우저에 있는 기록이 어느 계정 것인지 적어 두고, 다른 계정으로 로그인하면
+     앞 사람의 기록은 따로 치워 두고 그 계정의 기록만 보여 줌. 주인이 없던 기록은 처음 로그인한 계정으로 들어감. */
+  const OKEY = 'yogastudy.owner';
+  const owner = () => { try { return localStorage.getItem(OKEY) || ''; } catch (e) { return ''; } };
+  function swap(id) {
+    const cur = owner(); if (cur === id) return true;
+    try {
+      if (cur) localStorage.setItem(KEY + '.' + cur, JSON.stringify(S));
+      let next = null; if (id) { const raw = localStorage.getItem(KEY + '.' + id); if (raw) next = tidy(JSON.parse(raw)); }
+      if (id) localStorage.setItem(OKEY, id); else localStorage.removeItem(OKEY);
+      if (cur) S = next || blank();
+      else if (next) { const mine = S; S = next; merge(mine); }
+      if (cur) { hush(); clearInterval(tick); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, note: '', focus: '', pid: '' }); tmSave(); L.length = 0; U.book = null; U.hl = null; drawLayers(); }
+      saveLocal(); render(); return true;
+    } catch (e) { return !canStore; }
+  }
+  let unbind = null;
+  function unsync(state) { if (unbind) { try { unbind(); } catch (e) { /* 이미 끊김 */ } unbind = null; } clearTimeout(SY.timer); Object.assign(SY, { col: null, ready: false, remote: {}, q: new Set(), state: state || 'local' }); syncLabel(); }
+  function bindSync(col) {
+    unsync('wait'); SY.col = col;
+    const slow = setTimeout(() => { if (SY.col === col && !SY.ready) { SY.state = 'slow'; syncLabel(); } }, 10000);
+    const off = col.onSnapshot(snap => {
+      if (SY.col !== col) return;
+      snap.docChanges().forEach(ch => { if (ch.type === 'removed') delete SY.remote[ch.doc.id]; });
+      let changed = false;
+      snap.docs.forEach(d => { const v = d.data(); if (!v) return; SY.remote[d.id] = v; if (applyRemote(d.id, v)) changed = true; });
+      if (changed) { saveLocal(); if (!L.length) render(); }
+      if (!snap.metadata.fromCache && !SY.ready) {
+        SY.ready = true; clearTimeout(slow); SY.state = 'on';
+        // 이 기기에만 있거나 더 최근에 고친 기록을 올림
+        KINDS.forEach(k => S[k].forEach(r => SY.q.add(r.id)));
+        Object.keys(S.tomb).forEach(id => SY.q.add(id));
+        Object.keys(S.fav).forEach(k => SY.q.add('f_' + k));
+        Object.keys(S.pn).forEach(k => SY.q.add('p_' + k));
+        flush();
+      }
+      syncLabel();
+    }, () => { if (SY.col !== col) return; clearTimeout(slow); SY.state = 'err'; syncLabel(); });
+    unbind = typeof off === 'function' ? off : null;
+  }
+  /* 로그인 상태가 바뀔 때: 웹사이트용 앱(cloud.js)에서만 */
+  const CLOUD = window.CLOUD || null;
+  /* 로그인 창: 웹사이트에서는 로그인해야만 기록 화면이 나옴 */
+  const GT = { wait: true, mail: '', sent: false, msg: '' };
+  const gated = () => !!CLOUD && !CLOUD.user;
+  function drawGate() {
+    const on = gated(); document.body.classList.toggle('gated', on);
+    let el = $('#gate'); if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('main'); el.id = 'gate'; document.body.appendChild(el); }
+    const typed = ($('#ac-code') || {}).value || '';
+    el.innerHTML = `<div class="gbox"><span class="gic">${IC.pose}</span><h1>Yoga &amp; Meditation</h1>${GT.wait ? '<p class="mute" role="status">로그인 상태를 확인하는 중이에요…</p>' : `
+      <p>메일로 로그인하면 나의 수련과 명상, 책 기록을 볼 수 있어요. 기록은 본인에게만 보여요.</p>
+      <div class="fld"><label for="ac-mail">메일 주소</label><input type="email" id="ac-mail" value="${esc(GT.mail)}" autocomplete="email" inputmode="email" placeholder="name@example.com"></div>
+      <button class="btn${GT.sent ? '' : ' lime'}" data-act="sendmail">${GT.sent ? '로그인 메일 다시 받기' : '1. 로그인 메일 받기'}</button>
+      ${GT.sent ? `<div class="fld"><label for="ac-code">2. 메일로 받은 로그인 링크나 숫자</label><input type="text" id="ac-code" autocomplete="one-time-code" placeholder="여기에 붙여 넣기"><span class="hint">메일의 로그인 링크를 누르지 말고 복사해서 붙여 넣으세요. 휴대폰은 링크를 길게 누르면 복사할 수 있어요. 메일에 숫자가 있으면 숫자를 적어도 돼요.</span></div>
+      <button class="btn lime" data-act="maillogin">3. 로그인</button>` : ''}
+      ${GT.msg ? `<p class="gmsg" role="alert">${esc(GT.msg)}</p>` : ''}`}</div>`;
+    if (typed && $('#ac-code')) $('#ac-code').value = typed;
+  }
+  function onAccount(u) {
+    GT.wait = false; if (u) Object.assign(GT, { mail: '', sent: false, msg: '' });
+    unsync();
+    if (u) { if (swap(u.id)) bindSync(CLOUD.col(u.id)); else SY.state = 'err'; }
+    if (!u) { while (L.length) closeL(); }
+    drawGate(); render(); syncLabel(); acctLabel();
+    L.forEach((l, i) => { if (l.t === 'account') redraw(i); });
+  }
+  function acctLabel() { const t = CLOUD && CLOUD.user ? '내 계정' : '로그인'; $$('[data-acct]').forEach(b => { b.hidden = !CLOUD; b.textContent = t; }); }
+  async function startSync() {
+    acctLabel();
+    if (CLOUD) { CLOUD.boot(onAccount); return; }
+    try {
+      if (!window.claude || typeof window.claude.use !== 'function') return;
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      if (!swap(id)) return;
+      bindSync(db.collection('data/users/' + id));
+    } catch (e) { SY.state = 'local'; syncLabel(); }
+  }
+
+  /* ---------- 그리기 ---------- */
+  function navHTML() {
+    return MENU.map(([v, t, ic]) => `<button data-act="go" data-v="${v}" ${U.v === v ? 'aria-current="page"' : ''}>${ic}<span>${t}</span></button>`).join('');
+  }
+  function render() {
+    const m = $('#main');
+    if (gated()) { m.innerHTML = ''; return; }
+    m.innerHTML = U.v === 'journal' ? vJournal() : U.v === 'books' ? vBooks() : U.v === 'asanas' ? vAsanas() : U.v === 'meditation' ? vMed() : vHome();
+    $('#nav').innerHTML = navHTML(); $('#bnav').innerHTML = navHTML();
+    syncLabel();
+    if (U.hl) { const el = document.getElementById('r-' + U.hl) || document.getElementById('n-' + U.hl); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '2px solid var(--lime2)'; setTimeout(() => { el.style.outline = ''; }, 1800); } U.hl = null; }
+    if (U.v === 'meditation' && U.mt === 'do') runTick();
+  }
+  function route() {
+    const h = location.hash.replace('#', '');
+    const v = Object.keys(VIEWS).find(k => VIEWS[k] === h) || 'home';
+    if (v !== U.v) { U.v = v; window.scrollTo(0, 0); }
+    if (v !== 'books') U.book = null;
+    render();
+  }
+  let selfNav = false;
+  function go(v) { const h = VIEWS[v] ?? ''; if (location.hash.replace('#', '') === h) { U.v = v; render(); window.scrollTo(0, 0); } else { selfNav = true; location.hash = h; } }
+  /* 작성 중인 기록·메모가 열려 있으면 닫기 전에 확인 */
+  function leave(fn) { if (L.some(l => l.t === 'rec' || l.t === 'note')) ask('작성 중인 내용', '저장하지 않은 기록이 있어요. 닫고 이동할까요?', '닫고 이동', () => { while (L.length) closeL(); fn(); }); else { while (L.length) closeL(); fn(); } }
+
+  /* ---------- 동작 ---------- */
+  const A = {
+    go: d => leave(() => { if (d.v === 'books') U.book = null; go(d.v); }),
+    open: d => openL(d.t, {}),
+    close: () => closeL(),
+    newrec: d => openRec({ date: d.date, kind: d.kind }),
+    editrec: d => openRec({ id: d.id, kind: d.k }),
+    delrec: d => {
+      const r = get(d.k, d.id); if (!r) return;
+      ask('기록 삭제', `${fdate(r.date)}의 ${d.k === 'yoga' ? '요가' : '명상'} 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.`, '삭제', () => {
+        if (d.k === 'yoga') {
+          S.med.filter(m => m.practiceId === r.id).forEach(m => { put('med', Object.assign({ ...m }, { practiceId: null, inPractice: false }), true); push(m.id); });
+          S.notes.filter(n => (n.practices || []).includes(r.id)).forEach(n => { put('notes', Object.assign({ ...n }, { practices: n.practices.filter(x => x !== r.id) }), true); push(n.id); });
+        }
+        del(d.k, d.id); render(); toast('기록을 삭제했어요');
+      }, true);
+    },
+    rkind: (d, i) => { L[i].d.kind = d.v; if (!L[i].d.pk) L[i].d.pk = newPk(); redraw(i); },
+    rmtype: (d, i) => { L[i].d.mtype = d.v; $$('[data-act=rmtype]', layerEl(i)).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); },
+    saverec: (d, i) => saveRec(i),
+    /* 고르기 */
+    pick: (d, i) => {
+      const l = L[i]; if (!l) return;
+      if (l.t === 'rec') { l.d.poses.push({ k: d.key, i: rid('s') }); refreshPicker(i); if (['LOY-200', 'LOY-046', 'LOY-058'].includes(d.key)) { const el = layerEl(i); const keep = el.querySelector('.panel').scrollTop; redraw(i); layerEl(i).querySelector('.panel').scrollTop = keep; } }
+      else if (l.t === 'note') { const at = l.d.poses.map(canon).indexOf(d.key); if (at < 0) l.d.poses.push(d.key); else l.d.poses.splice(at, 1); refreshPicker(i); }
+      else if (l.t === 'one') { TM.move = d.key; TM.focus = '동작: ' + pz(d.key).ko; tmSave(); closeL(); render(); }
+    },
+    pickfrom: d => {
+      const ri = L.map(x => x.t === 'rec' || x.t === 'note').lastIndexOf(true); closeL(); if (ri < 0) return;
+      if (L[ri].t === 'rec') L[ri].d.poses.push({ k: d.key, i: rid('s') }); else if (!L[ri].d.poses.map(canon).includes(d.key)) L[ri].d.poses.push(d.key);
+      refreshPicker(ri); toast(`${pz(d.key).ko}를 ${L[ri].t === 'rec' ? '선택' : '연결'}에 넣었어요`);
+    },
+    ptoggle: (d, i) => { L[i].d.pk.open = !L[i].d.pk.open; const el = layerEl(i), keep = $('.panel', el).scrollTop; redraw(i); $('.panel', layerEl(i)).scrollTop = keep; },
+    ptab: (d, i) => { const pk = L[i].d.pk; pk.tab = d.v; pk.q = ''; if (d.v !== 'recent' && pk.sort === 'recent') pk.sort = 'num'; refreshPicker(i, true); },
+    psort: (d, i) => { L[i].d.pk.sort = d.v; refreshPicker(i, true); },
+    tmove: (d, i) => { const ps = L[i].d.poses, n = +d.n, m = n + +d.d; if (m < 0 || m >= ps.length) return; [ps[n], ps[m]] = [ps[m], ps[n]]; refreshPicker(i); const b = $(`.tray [data-act=tmove][data-n="${m}"][data-d="${d.d}"]`, layerEl(i)); if (b && !b.disabled) b.focus(); },
+    tdel: (d, i) => { L[i].d.poses.splice(+d.n, 1); refreshPicker(i); },
+    tclear: (d, i) => ask('선택 비우기', '고른 자세를 모두 뺄까요?', '모두 빼기', () => { L[i].d.poses = []; refreshPicker(i); }),
+    addcustom: (d, i) => {
+      const k = addCustom(d.name);
+      if (i >= 0 && L[i] && L[i].d.pk) { L[i].d.pk.q = ''; A.pick({ key: k }, i); refreshPicker(i, true); toast(`‘${d.name}’를 내 자세로 추가했어요`); }
+      else { U.aq = ''; render(); openL('pose', { key: k }); toast(`‘${d.name}’를 내 자세로 추가했어요`); }
+    },
+    fav: d => {
+      const on = !isFav(d.key); setFav(d.key, on);
+      $$(`.star[data-key="${CSS.escape(d.key)}"]`).forEach(b => { b.setAttribute('aria-pressed', on); b.innerHTML = on ? IC.starF : IC.star; });
+      L.forEach((l, i) => { if (l.t === 'pose' && l.d.key === d.key) { const el = layerEl(i), k = $('.panel', el).scrollTop; redraw(i); $('.panel', layerEl(i)).scrollTop = k; } });
+      if (U.v === 'asanas' && U.atab === 'fav' && !U.aq) { $('#agrid').innerHTML = gridHTML(poseList('fav', '', U.asort), 'browse', null, ''); }
+      if (U.v === 'asanas') $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a');
+      toast(on ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요');
+    },
+    pose: d => openL('pose', { key: canon(d.key) }),
+    addtoday: d => leave(() => openRec({ date: today(), poses: [d.key] })),
+    crename: (d, i) => { const c = get('custom', d.key), v = tr($('#c-name', layerEl(i)).value); if (c && v) { put('custom', { ...c, ko: v }); redraw(i); render(); toast('이름을 바꿨어요'); } },
+    clink: (d, i) => {
+      const v = tr($('#c-link', layerEl(i)).value).replace(/\D/g, ''), n = +v, c = get('custom', d.key);
+      if (!c || !(n >= 1 && n <= 200)) { toast('001–200 사이 번호를 적어 주세요'); return; }
+      const key = 'LOY-' + String(n).padStart(3, '0');
+      ask('기본 목록과 연결', `‘${c.ko}’를 ${String(n).padStart(3, '0')} ${PBY[key].ko}와 같은 자세로 연결할까요? 이 자세로 남긴 일지와 메모는 그대로 두고, 앞으로 ${PBY[key].ko}로 보여요.`, '연결', () => { put('custom', { ...c, link: key }); closeL(); render(); openL('pose', { key }); });
+    },
+    cdel: d => {
+      const used = S.yoga.some(r => (r.poses || []).some(x => x.k === d.key)) || S.notes.some(n => (n.poses || []).includes(d.key));
+      if (used) { toast('일지나 메모에 쓰인 자세라 지울 수 없어요. 이름을 바꾸거나 연결해 주세요'); return; }
+      ask('내 자세 삭제', '이 자세를 목록에서 지울까요?', '삭제', () => { del('custom', d.key); closeL(); L.forEach((l, j) => { if (l.d && l.d.pk) refreshPicker(j, true); }); render(); }, true);
+    },
+    /* 아사나 화면 */
+    atab: d => { U.atab = d.v; U.aq = ''; if (d.v !== 'recent' && U.asort === 'recent') U.asort = 'num'; render(); },
+    asort: d => { U.asort = d.v; render(); },
+    /* 일지 */
+    day: d => { U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); render(); },
+    hday: d => { U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); go('journal'); },
+    wmove: d => { U.date = addD(U.date, +d.d); U.week = mon(U.date); U.cm = U.date.slice(0, 7); render(); },
+    caltoggle: () => { U.cal = !U.cal; U.cm = U.date.slice(0, 7); render(); },
+    cmove: d => { const [y, m] = U.cm.split('-').map(Number); const dt = new Date(y, m - 1 + +d.d, 1); U.cm = `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}`; render(); },
+    jump: d => leave(() => { U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); U.hl = d.id; go('journal'); }),
+    linkmed: d => { const y = get('yoga', d.id); if (y) openRec({ kind: 'med', date: y.date, practiceId: y.id }); },
+    linknote: d => openL('shelfpick', { practice: d.id, msg: '이 수련과 연결할 메모를 쓸 책을 고르세요.' }),
+    /* 책 */
+    book: d => leave(() => { U.book = d.id; U.bq = ''; U.hl = d.note || null; go('books'); }),
+    bback: () => { U.book = null; render(); window.scrollTo(0, 0); },
+    bstat: (d, i, b) => { const seg = b.parentElement; seg.dataset.v = d.v; $$('button', seg).forEach(x => x.setAttribute('aria-pressed', x === b)); },
+    savebook: (d, i) => {
+      const el = layerEl(i), base = d.id ? { ...get('books', d.id) } : null;
+      const b = readBook(el, base);
+      if (!b) { toast('책 제목을 적어 주세요'); $('#nb-title', el).focus(); return; }
+      put('books', b); closeL(); U.book = b.id; U.bq = ''; go('books'); toast(d.id ? '책 정보를 고쳤어요' : `『${b.title}』를 서가에 올렸어요`);
+    },
+    editbook: d => openL('bookedit', { id: d.id }),
+    delbook: d => {
+      const b = get('books', d.id); if (!b) return; const ns = S.notes.filter(n => n.bookId === b.id);
+      ask('책 삭제', `『${b.title}』${ns.length ? `과 이 책의 메모 ${ns.length}개` : ''}를 삭제할까요? 삭제하면 되돌릴 수 없어요.`, '삭제', () => { ns.forEach(n => del('notes', n.id, true)); ns.forEach(n => push(n.id)); del('books', b.id); U.book = null; render(); toast('책을 삭제했어요'); }, true);
+    },
+    newnote: d => { while (L.length) closeL(); U.book = d.id; if (U.v !== 'books') go('books'); else render(); openNote(d.id); },
+    editnote: d => openNote(null, { id: d.id }),
+    delnote: d => { const n = get('notes', d.id); if (!n) return; ask('메모 삭제', `${n.date ? fdate(n.date) + '의 ' : ''}메모를 삭제할까요? 삭제하면 되돌릴 수 없어요.`, '삭제', () => { del('notes', d.id); render(); toast('메모를 삭제했어요'); }, true); },
+    savenote: (d, i) => saveNote(i),
+    nlink: (d, i) => { const ps = L[i].d.practices, at = ps.indexOf(d.id); if (at < 0) ps.push(d.id); else ps.splice(at, 1); keepRedraw(i); },
+    nunlink: (d, i) => { const ps = L[i].d.practices; L[i].d.practices = ps.filter(x => x !== d.id); keepRedraw(i); },
+    shelfgo: (d, i) => { const ctx = L[i].d; closeL(); openNote(d.id, { practice: ctx.practice, ctx: ctx.ctx }); },
+    shelfnew: (d, i) => { const ctx = L[i].d; const b = readBook(layerEl(i)); if (!b) { toast('책 제목을 적어 주세요'); return; } put('books', b); closeL(); openNote(b.id, { practice: ctx.practice, ctx: ctx.ctx }); },
+    learnlink: () => openL('shelfpick', { msg: '요가의 여덟 단계에 대해 더 적고 싶은 판본을 내 서가에서 고르세요.', ctx: '명상 ‘이해하기’에서 연결했어요. 프라티아하라·다라나·디야나·사마디에 대해 책에서 읽은 내용을 적어 보세요. 판본의 쪽수는 직접 확인한 것만 적어 주세요.', prefill: { title: '요가 디피카', author: 'B.K.S. 아헹가' } }),
+    /* 명상 */
+    mtab: d => { U.mt = d.v; if (U.v !== 'meditation') go('meditation'); else render(); },
+    mtype: d => { if (TM.st !== 'idle') return; const g = MED.byId(d.v); if (!g) return; U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; tmSave(); render(); },
+    gopick: d => { const g = MED.byId(d.v); if (!g) return; U.mt = 'do'; if (readyIdle()) { U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; tmSave(); } render(); window.scrollTo(0, 0); },
+    coursego: d => courseGo(d.g, d.m),
+    cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m); },
+    cstart: () => {
+      const go = () => { setCourse({ r: Date.now().toString(36), week: 1, hist: { 1: { d: today(), ts: Date.now() } } }); render(); window.scrollTo(0, 0); toast('8주 과정 1주차를 시작했어요'); };
+      const c = course(); if (c && !c.done) ask('처음부터 다시', '지금 과정을 닫고 1주차부터 다시 시작할까요? 명상 기록과 돌아보기 글은 지우지 않아요.', '다시 시작', go); else go();
+    },
+    cjump: d => {
+      const n = +d.v, c = course();
+      const go = () => { setCourse({ r: c && !c.done ? c.r : Date.now().toString(36), week: n, hist: { [n]: { d: today(), ts: Date.now() } } }); render(); window.scrollTo(0, 0); toast(`${n}주차를 시작했어요`); };
+      if (c && !c.done) ask(`${n}주차로 옮기기`, `오늘부터 ${n}주차로 진행할까요? 지금까지의 주차별 횟수 구분은 새로 시작되지만, 명상 기록과 돌아보기 글은 그대로 남아요.`, '옮기기', go); else go();
+    },
+    cnext: () => {
+      const c = course(); if (!c || c.done) return;
+      const st = weekStat(c, c.week), mark = { d: today(), ts: Date.now() };
+      const go = () => { if (c.week >= 8) c.done = mark; else { c.week += 1; c.hist[c.week] = mark; } setCourse(c); render(); window.scrollTo(0, 0); toast(c.done ? '8주 과정을 마쳤어요' : `${c.week}주차를 시작했어요`); };
+      if (st.n < 3) ask(c.week >= 8 ? '과정 마치기' : '다음 주로', `이번 주에는 명상을 ${st.n}번 했어요. 한 주를 더 이어 가도 좋아요. 그래도 ${c.week >= 8 ? '과정을 마칠까요' : '다음 주로 넘어갈까요'}?`, c.week >= 8 ? '마치기' : '넘어가기', go); else go();
+    },
+    cstop: () => { const c = course(); ask(c && c.done ? '과정 닫기' : '과정 그만두기', '8주 과정을 닫을까요? 명상 기록과 돌아보기 글은 지우지 않아요. 언제든 다시 시작할 수 있어요.', '닫기', () => { setCourse(null); render(); }); },
+    tpace: d => { const g = curG(); TM.pv = Object.assign({}, TM.pv, { [g.id]: +d.v }); tmSave(); render(); },
+    movepick: () => openL('one', { pk: Object.assign(newPk(), { open: true }), poses: [] }),
+    tdur: d => { TM.dur = +d.v * 60; tmSave(); render(); },
+    alset: d => { if (d.k !== 'al' && d.k !== 'iv') return; TM[d.k] = d.v; tmSave(); render(); const b = $(`[data-act=alset][data-k="${d.k}"][data-v="${d.v}"]`); if (b) b.focus({ preventScroll: true }); },
+    altest: () => { audio(); try { if (newAL()) strike(0); } catch (e) { /* 소리 없음 */ } if (!actx) toast('이 브라우저에서는 소리를 낼 수 없어요'); },
+    aloff: () => hush(),
+    tstart: () => {
+      audio();
+      const g = curG();
+      Object.assign(TM, { sid: rid('t_'), acc: 0, start: Date.now(), st: 'run', type: g.id, saved: null, date: today(), note: '', pid: '', inc: false, ci: g.steps.length ? 0 : null, focus: g.id === 'move' ? (TM.move ? '동작: ' + pz(TM.move).ko : '') : g.focus });
+      lastPh = ''; tmSave(); arm(true); render();
+      if (g.steps.length) say(g.steps[0][1]);
+    },
+    tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
+    tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
+    tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
+    tsave: () => {
+      hush();
+      if (!isDate(TM.date)) { toast('날짜를 확인해 주세요'); return; }
+      // 같은 타이머 세션은 한 번만: 이미 저장했다면 그 기록을 고쳐 씀
+      const prev = (TM.saved && get('med', TM.saved)) || S.med.find(m => m.sid === TM.sid);
+      const pid = TM.pid && S.yoga.some(y => y.id === TM.pid && y.date === TM.date) ? TM.pid : null;
+      const r = Object.assign(prev ? { ...prev } : { id: rid('m_') }, { date: TM.date, type: TM.type, sec: Math.round(elapsed()), focus: tr(TM.focus), memo: tr(TM.note), practiceId: pid, inPractice: !!(pid && TM.inc), sid: TM.sid });
+      put('med', r); TM.saved = r.id; tmSave(); render(); toast(prev ? '명상 기록을 고쳤어요' : `${fdate(TM.date)}에 명상 기록을 저장했어요`);
+    },
+    treset: () => { hush(); if (!TM.saved && TM.st === 'done' && elapsed() > 5) { ask('기록하지 않기', '이번 명상을 저장하지 않고 닫을까요?', '닫기', () => { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); render(); }); return; } Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); render(); },
+    copyurl: async () => { try { await navigator.clipboard.writeText(APPURL); toast('주소를 복사했어요'); } catch (e) { toast('복사가 막혀 있어요. 주소를 직접 선택해 복사해 주세요'); } },
+    sendmail: async () => {
+      const m = tr($('#ac-mail').value); GT.mail = m;
+      if (!/^\S+@\S+\.\S+$/.test(m)) { GT.msg = '메일 주소를 확인해 주세요.'; drawGate(); return; }
+      GT.msg = '메일을 보내는 중이에요…'; drawGate();
+      const err = await CLOUD.send(m); GT.sent = GT.sent || !err; GT.msg = err || `${m}(으)로 로그인 메일을 보냈어요. 안 보이면 스팸함도 확인해 주세요.`;
+      drawGate(); const c = $('#ac-code'); if (c && !err) c.focus();
+    },
+    maillogin: async () => {
+      const raw = tr($('#ac-code').value); GT.mail = tr($('#ac-mail').value) || GT.mail;
+      if (!raw) { GT.msg = '메일로 받은 링크나 숫자를 넣어 주세요.'; drawGate(); return; }
+      GT.msg = '로그인하는 중이에요…'; drawGate();
+      const err = await CLOUD.verify(GT.mail, raw);
+      if (err) { GT.msg = err; drawGate(); } else toast('로그인했어요');
+    },
+    logout: async () => {
+      if (SY.state === 'on' && (SY.q.size || SY.busy)) { toast('아직 올리는 중인 기록이 있어요. 잠시 뒤 다시 눌러 주세요'); flush(); return; }
+      unsync(); if (!swap('')) { toast('이 기기에 저장할 공간이 없어 로그아웃하지 못했어요'); onAccount(CLOUD.user); return; }
+      while (L.length) closeL(); await CLOUD.signOut(); toast('로그아웃했어요');
+    },
+    pwainstall: () => { if (window.PWA) window.PWA.install(); },
+    pwahide: () => { if (window.PWA) window.PWA.hide(); render(); },
+    /* 백업 */
+    export: async () => {
+      const data = JSON.stringify(backupObj(), null, 1), name = `yoga-meditation-backup-${today()}.json`;
+      let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+      if (dl) { try { await dl.save({ filename: name, data }); toast('백업 파일을 저장했어요'); } catch (e) { toast(e && e.code === 'declined' ? '저장을 취소했어요' : '이 화면에서는 파일 저장이 안 돼요. ‘백업 내용 복사’를 써 주세요'); } return; }
+      // 휴대폰: 공유 시트로 파일 앱·드라이브·메일 등에 저장
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+        try {
+          const f = new File([data], name, { type: 'application/json' });
+          if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Yoga & Meditation 백업' }); toast('백업 파일을 보냈어요. 저장한 곳을 기억해 두세요'); return; }
+        } catch (e) { if (e && e.name === 'AbortError') { toast('저장을 취소했어요'); return; } }
+      }
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('백업 파일을 내려받았어요'); }
+      catch (e) { toast('파일 저장이 안 돼요. ‘백업 내용 복사’를 써 주세요'); }
+    },
+    copybk: async () => { try { await navigator.clipboard.writeText(JSON.stringify(backupObj())); toast('백업 내용을 복사했어요. 메모장 등에 붙여 넣어 보관하세요'); } catch (e) { const t = $('#rtext'); if (t) { t.value = JSON.stringify(backupObj()); t.select(); } toast('복사가 막혀 있어요. 아래 칸의 내용을 직접 복사해 주세요'); } },
+    rparse: (d, i) => preview(($('#rtext', layerEl(i)) || {}).value || ''),
+    rmerge: () => { if (!incoming) return; const n = merge(incoming); incoming = null; $('#rprev').innerHTML = `<p class="hint">합치기를 마쳤어요. 새 기록 ${n}개를 더했어요.</p>`; render(); toast('백업을 합쳤어요'); },
+    rreplace: () => {
+      if (!incoming) return;
+      ask('모두 바꾸기', '지금 이 앱의 기록을 모두 지우고 백업 내용으로 바꿀까요? 지금 기록은 되돌릴 수 없어요. 먼저 ‘백업 파일 저장’으로 현재 기록을 보관해 두길 권해요.', '모두 바꾸기', () => {
+        const src = incoming; incoming = null; const now = Date.now();
+        KINDS.forEach(k => S[k].forEach(r => { if (!src[k].some(x => x.id === r.id)) { S.tomb[r.id] = { k, u: now }; push(r.id); } }));
+        KINDS.forEach(k => { S[k] = src[k].map(r => ({ ...r, updatedAt: Math.max(r.updatedAt || 0, now) })); S[k].forEach(r => { delete S.tomb[r.id]; push(r.id); }); });
+        S.fav = src.fav; S.pn = src.pn; Object.keys(S.fav).forEach(k => { S.fav[k].u = now; push('f_' + k); }); Object.keys(S.pn).forEach(k => { S.pn[k].u = now; push('p_' + k); });
+        saveLocal(); while (L.length) closeL(); render(); toast('백업 내용으로 바꿨어요');
+      }, true);
+    },
+    cok: (d, i) => { const fn = L[i] && L[i].fn; closeL(); if (fn) fn(); }
+  };
+  function keepRedraw(i) { const el = layerEl(i), k = $('.panel', el).scrollTop; redraw(i); $('.panel', layerEl(i)).scrollTop = k; }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    const li = b.closest('.layer'), i = li ? +li.dataset.i : -1;
+    const fn = A[b.dataset.act]; if (!fn) return;
+    e.preventDefault(); fn({ ...b.dataset }, i, b, e);
+  });
+  document.addEventListener('input', e => {
+    const t = e.target, li = t.closest('.layer'), i = li ? +li.dataset.i : -1;
+    if (t.id === 'aq') { U.aq = t.value; $('#agrid').innerHTML = gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq); $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a'); return; }
+    if (t.id === 'bq') { U.bq = t.value; const pos = t.selectionStart; render(); const n = $('#bq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) { /* 무시 */ } return; }
+    if (t.dataset.pn) { setPN(t.dataset.pn, t.value); return; }
+    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice' && t.checked) say('음성 안내를 켰어요.'); if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
+    if (i < 0 || !L[i]) return;
+    if (t.dataset.pq) { L[i].d.pk.q = t.value; const el = layerEl(i); $('.pgrid', el).innerHTML = pickerGrid(L[i]); $$('[data-act=ptab]', el).forEach(b => b.setAttribute('aria-pressed', !t.value && b.dataset.v === L[i].d.pk.tab)); return; }
+    if (t.dataset.f) L[i].d[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value;
+  });
+  document.addEventListener('change', e => {
+    const t = e.target, li = t.closest('.layer'), i = li ? +li.dataset.i : -1;
+    if (t.id === 'rfile' && t.files && t.files[0]) { t.files[0].text().then(preview).catch(() => preview('')); return; }
+    if (t.dataset.tf === 'date') { TM.date = t.value; tmSave(); if (isDate(t.value)) render(); return; }
+    if (i < 0 || !L[i]) return;
+    const l = L[i];
+    if (t.id === 'r-date') {
+      $('#r-wd', li).textContent = isDate(t.value) ? wd(t.value) + '요일' : '';
+      if (l.d.kind === 'med') { if (l.d.practiceId && !S.yoga.some(y => y.id === l.d.practiceId && y.date === t.value)) { l.d.practiceId = ''; l.d.inPractice = false; } $('#r-link', li).innerHTML = medLinkHTML(l.d); }
+    }
+    if (t.id === 'n-date') $('#n-wd', li).textContent = isDate(t.value) ? wd(t.value) + '요일' : '';
+    if (t.id === 'n-pdate') keepRedraw(i);
+    if (t.id === 'r-pid' && !t.value) { l.d.inPractice = false; const c = $('#r-inc', li); if (c) c.checked = false; }
+    if (t.id === 'r-mmin') { /* 직접 고친 시간은 그대로 저장 */ }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'ac-mail' || e.target.id === 'ac-code')) { e.preventDefault(); A[e.target.id === 'ac-mail' ? 'sendmail' : 'maillogin']({}); return; } if (e.key === 'Escape' && L.length) { e.preventDefault(); closeL(); } });
+  window.addEventListener('pwa', () => render());
+  window.addEventListener('hashchange', () => { if (!selfNav) while (L.length) closeL(); selfNav = false; route(); });
+
+  /* 새 버전으로 바뀌어도 열려 있던 화면과 작성 중인 내용을 되살림 */
+  const hot = window.claude && window.claude.hot;
+  function start(data) {
+    try {
+      if (data && data.U) { Object.assign(U, data.U); if (!isDate(U.date)) U.date = today(); U.week = mon(U.date); }
+      if (data && Array.isArray(data.L)) data.L.forEach(l => { if (l && LAYERS[l.t]) L.push({ t: l.t, d: l.d || {}, fn: null }); });
+    } catch (e) { /* 처음부터 */ }
+    const dl = document.createElement('datalist'); dl.id = 'focuslist';
+    dl.innerHTML = ['호흡', '호흡 세기 (1–9)', '느린 호흡', '긴 날숨', '콧가의 감각', '배의 움직임', '몸 감각', '소리', '떠오르는 것들', '자애의 문장', '손바닥 감각', '발바닥 감각', '몸이 바닥에 닿는 느낌'].map(v => `<option value="${v}">`).join('');
+    document.body.appendChild(dl);
+    drawGate(); route(); drawLayers();
+    if (TM.st === 'run') runTick();
+    if (hot && hot.snapshot) hot.snapshot(() => ({ U: { ...U, hl: null }, L: L.filter(l => l.t !== 'confirm').map(l => ({ t: l.t, d: l.d })) }));
+    startSync();
+  }
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+  /* 점검용: 브라우저 콘솔에서 window.__ys 로 상태 확인 */
+  window.__ys = { S: () => S, U, poses: POSES, list: poseList, dayTotals, drawn: () => FIG.drawn() };
+}

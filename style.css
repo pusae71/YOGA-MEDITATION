@@ -1,0 +1,589 @@
+/* Yoga & Meditation · 따뜻한 흰 바탕, 짙은 남색 글자, 얇은 회색 선, 선택은 연두, 명상 안내만 연한 하늘색 */
+:root {
+  --bg: #fbfaf6; --card: #fff; --ink: #2a2733; --ink2: rgba(42, 39, 51, .64); --mute: rgba(42, 39, 51, .54); --accent: #3f55b8;
+  --line: #e8e5dd; --line2: #d9d5cb; --lime: #dcf59e; --lime2: #b9e06a; --sky: #e7f2fc;
+  --fig: #211f27; --fig2: #b3bccf; --figbg: #fff; --warn: #a23b2a;
+  --r: 12px; --navw: 220px;
+}
+* { box-sizing: border-box; min-width: 0 }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); color-scheme: light;
+  font: 16px/1.55 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  overflow-x: clip; word-break: keep-all; overflow-wrap: anywhere;
+}
+body.locked { overflow: hidden }
+button, input, textarea, select { font: inherit; color: inherit }
+button { cursor: pointer; background: none; border: 0; padding: 0 }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }
+svg { display: block }
+img.pimg { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; mix-blend-mode: multiply }
+h1, h2, h3 { margin: 0; line-height: 1.15; letter-spacing: -.01em }
+h1 { font-size: clamp(22px, 2.6vw, 26px); font-weight: 700 }
+h2 { font-size: 18px; font-weight: 700 }
+h3 { font-size: 16px; font-weight: 700 }
+p { margin: 0 }
+.mute { color: var(--mute) }
+.small { font-size: 13px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+
+/* 틀: 컴퓨터는 왼쪽 메뉴, 휴대폰은 아래 고정 메뉴 */
+.app { display: grid; grid-template-columns: var(--navw) minmax(0, 1fr); min-height: 100vh }
+.side {
+  position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--line);
+  padding: 26px 14px 18px; display: flex; flex-direction: column; gap: 22px; background: var(--bg);
+}
+.brand { text-align: left; padding: 4px 10px; border-radius: 10px }
+.brand b { display: block; font-size: 19px; letter-spacing: -.01em }
+.nav { display: flex; flex-direction: column; gap: 4px }
+.nav button {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px;
+  border-radius: 10px; color: var(--ink2); text-align: left; font-size: 15px;
+}
+.nav button svg { width: 20px; height: 20px; flex: none }
+.nav button:hover { background: #f1efe8 }
+.nav button[aria-current=page] { background: var(--lime); color: var(--ink); font-weight: 600 }
+.side .foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px }
+.side .foot button { min-height: 40px; text-align: left; padding: 0 12px; border-radius: 10px; color: var(--ink2); font-size: 14px }
+.side .foot button:hover { background: #f1efe8 }
+.sync { font-size: 13px; color: var(--mute); padding: 6px 12px; line-height: 1.4 }
+.sync i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line2); margin-right: 6px; vertical-align: 1px }
+.sync.on i { background: #7cb342 }
+.sync.err i { background: var(--warn) }
+.top { display: none }
+main { padding: 40px clamp(16px, 4vw, 56px) 96px; max-width: 1080px; width: 100% }
+
+@media (max-width: 860px) {
+  .app { display: block }
+  .side { display: none }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: sticky; top: 0; z-index: 20; background: rgba(251, 250, 246, .96);
+    border-bottom: 1px solid var(--line); padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+  .top .brand b { font-size: 17px; display: inline }
+  .top .more { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; color: var(--ink2) }
+  main { padding: 20px 16px calc(100px + env(safe-area-inset-bottom)) }
+  .bnav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line);
+    padding: 6px max(6px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right));
+  }
+  .bnav button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 54px; border-radius: 12px; font-size: 12.5px; color: var(--ink2); justify-content: center }
+  .bnav button svg { width: 22px; height: 22px }
+  .bnav button[aria-current=page] { background: var(--lime); color: var(--ink); font-weight: 600 }
+}
+@media (min-width: 861px) { .bnav { display: none } }
+
+/* 공통 요소 */
+.head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; margin-bottom: 20px }
+.head p { color: var(--ink2); margin-top: 6px; font-size: 14.5px }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 10px; border: 1px solid var(--line2); background: var(--card); font-size: 15px; font-weight: 500; white-space: nowrap;
+}
+.btn:hover { border-color: var(--ink2) }
+.btn.pri { background: var(--ink); color: #fff; border-color: var(--ink) }
+.btn.pri:hover { background: #3d3948 }
+.btn.lime { background: var(--lime); border-color: var(--lime2); color: var(--ink) }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--ink2) }
+.btn.ghost:hover { background: #f1efe8 }
+.btn.warn { color: var(--warn) }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px }
+.btn svg { width: 18px; height: 18px }
+.btn[disabled] { opacity: .45; cursor: default }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r) }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); font-size: 13px; color: var(--ink2);
+}
+button.chip { min-height: 36px }
+button.chip:hover { border-color: var(--ink2) }
+.tag { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 6px; background: #f1efe8; color: var(--ink2); font-weight: 500 }
+.tag.lime { background: var(--lime) }
+.tag.sky { background: var(--sky) }
+.empty { padding: 26px 20px; text-align: left; color: var(--ink2); border: 1px dashed var(--line2); border-radius: var(--r); background: transparent; font-size: 15px }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card) }
+.seg button { min-height: 38px; padding: 0 14px; border-radius: 9px; color: var(--ink2); font-size: 14.5px }
+.seg button[aria-pressed=true] { background: var(--lime); color: var(--ink); font-weight: 600 }
+.sect { margin-top: 34px }
+.sect > .sh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px }
+.sect > .sh .mute { font-size: 13px }
+
+/* 홈 */
+.hello { display: grid; gap: 6px; margin-bottom: 24px }
+.hello .mute { font-size: 15px }
+.acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.act {
+  display: grid; gap: 4px; padding: 20px 20px 18px; min-height: 104px; text-align: left; border-radius: 14px;
+  border: 1px solid var(--line2); background: var(--card);
+}
+.act:hover { border-color: var(--ink) }
+.act b { font-size: 19px; display: flex; align-items: center; gap: 8px }
+.act b svg { width: 22px; height: 22px }
+.act span { font-size: 14px; color: var(--mute) }
+.act.yoga { background: var(--lime); border-color: var(--lime2) }
+.act.yoga span { color: var(--ink2) }
+.act.yoga:hover { border-color: var(--ink) }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 34px }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; gap: 30px } .acts { gap: 8px } .act { padding: 16px 14px; min-height: 96px } .act b { font-size: 17px } }
+.list { display: grid; gap: 10px }
+
+/* 주간 띠와 달력 */
+.weekbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px }
+.weekbar .rng { font-weight: 600; font-size: 15px }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px }
+.day {
+  display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; min-height: 76px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); position: relative;
+}
+.day .w { font-size: 12.5px; color: var(--mute) }
+.day .d { font-size: 19px; font-weight: 600; line-height: 1.2 }
+.day .c { font-size: 12px; color: var(--ink2); display: flex; align-items: center; gap: 4px; min-height: 16px }
+.day .c i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink) }
+.day.today { border: 2px solid var(--ink) }
+.day.sel { background: var(--lime); border-color: var(--lime2) }
+.day.today.sel { border-color: var(--ink) }
+.day.sun .w { color: #b4553f }
+.day:hover { border-color: var(--ink2) }
+.cal { margin-top: 12px; padding: 14px; }
+.cal .mh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px }
+.cal .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px }
+.cal .wh { font-size: 12.5px; color: var(--mute); text-align: center; padding: 4px 0 }
+.cal .cd { min-height: 46px; border-radius: 10px; border: 1px solid transparent; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 15px }
+.cal .cd small { font-size: 11.5px; color: var(--ink2); display: flex; gap: 3px; align-items: center }
+.cal .cd small i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink) }
+.cal .cd.today { border: 2px solid var(--ink) }
+.cal .cd.sel { background: var(--lime) }
+.cal .cd:hover { border-color: var(--line2) }
+
+/* 날짜별 기록 */
+.dayhead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; margin: 26px 0 12px }
+.dayhead h2 { font-size: 19px }
+.dayhead .sum { font-size: 14px; color: var(--ink2); margin-top: 4px }
+.rec { padding: 16px 18px; display: grid; gap: 12px }
+.rec .rh { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between }
+.rec .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; color: var(--ink2) }
+.rec .meta b { color: var(--ink); font-size: 15.5px }
+.rec .memo { white-space: pre-wrap; font-size: 15.5px; line-height: 1.65 }
+.rec .links { display: flex; flex-wrap: wrap; gap: 6px }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity }
+.strip .sp { flex: none; width: 84px; display: grid; gap: 2px; text-align: left; scroll-snap-align: start }
+.strip .sp .fg { width: 84px; height: 70px; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; position: relative }
+.strip .sp .fg svg { width: 100%; height: 100% }
+.strip .sp .fg em { position: absolute; left: 5px; top: 3px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ink2) }
+.strip .sp b { font-size: 12.5px; font-weight: 500; line-height: 1.3 }
+.strip .sp small, .tray li b small { font-size: 11.5px; color: var(--mute); font-weight: 400 }
+.mini { display: grid; gap: 6px; padding: 12px 14px; text-align: left; width: 100% }
+.mini:hover { border-color: var(--ink2) }
+.mini .mt { font-size: 13px; color: var(--mute) }
+.mini .mb { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+
+/* 아사나 카드 */
+.ph {
+  display: grid; place-items: center; width: 100%; height: 100%; border: 1.5px dashed var(--line2); border-radius: 10px;
+  color: var(--mute); font-size: 12.5px; text-align: center; padding: 6px; aspect-ratio: auto;
+}
+.tools { display: grid; gap: 10px; margin-bottom: 14px }
+.search { position: relative }
+.search input[type=search] {
+  width: 100%; min-height: 48px; padding: 0 14px 0 42px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; font-size: 16px;
+}
+.search svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; width: 19px; height: 19px; color: var(--mute) }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px }
+@media (max-width: 430px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px } }
+.pc { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-rows: auto 1fr auto }
+.pc.on { background: var(--lime); border-color: var(--lime2); --figbg: var(--lime) }
+.pc .main { display: grid; gap: 2px; text-align: left; padding: 8px 10px 6px; border-radius: 14px 14px 0 0 }
+.pc .fg { aspect-ratio: 1 / 1.06; width: 100%; display: grid; place-items: center; padding: 36px 4px 4px }
+.pc .fg svg { width: 100%; height: 100% }
+.pc .no { font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums }
+.pc b { font-size: 14.5px; line-height: 1.3; font-weight: 600 }
+.pc i { font-style: normal; font-size: 12.5px; color: var(--ink2); line-height: 1.3 }
+.pc small { font-size: 12px; color: var(--mute); line-height: 1.3 }
+.pc .ord { position: absolute; left: 8px; top: 8px; display: flex; gap: 3px; flex-wrap: wrap; max-width: 70% }
+.pc .ord span { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; display: grid; place-items: center }
+.pc .ic { position: absolute; top: 4px; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--mute) }
+.pc .ic svg { width: 20px; height: 20px }
+.pc .ic:hover { color: var(--ink); background: rgba(42, 39, 51, .06) }
+.pc .star { right: 4px }
+.pc .star[aria-pressed=true] { color: #d29b1f }
+.pc .zoom { right: 44px }
+.pc .sel { margin: 0 8px 8px; min-height: 38px; border-radius: 9px; border: 1px solid var(--line2); background: #fff; font-size: 14px; font-weight: 500 }
+.pc .sel:hover { border-color: var(--ink) }
+.pc.on .sel { background: #fff; border-color: var(--lime2) }
+.note { font-size: 13px; color: var(--mute); margin-top: 18px; line-height: 1.6 }
+
+/* 선택한 자세 모음 */
+.tray { position: sticky; top: 61px; z-index: 3; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 6px 0 12px }
+.tray .th { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--ink2); margin-bottom: 6px }
+.tray ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px }
+.tray li { flex: none; width: 104px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; gap: 4px }
+.tray li .fg { height: 50px; position: relative }
+.tray li .fg svg { width: 100%; height: 100% }
+.tray li .fg em { position: absolute; left: 0; top: 0; font-style: normal; background: var(--ink); color: #fff; border-radius: 10px; min-width: 22px; height: 22px; font-size: 12px; font-weight: 600; display: grid; place-items: center; padding: 0 5px }
+.tray li b { font-size: 12.5px; line-height: 1.25; font-weight: 500; min-height: 2.5em }
+.tray li .bt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px }
+.tray li .bt button { height: 32px; border-radius: 7px; display: grid; place-items: center; color: var(--ink2) }
+.tray li .bt button:hover { background: #f1efe8; color: var(--ink) }
+.tray li .bt svg { width: 16px; height: 16px }
+.tray .none { font-size: 14px; color: var(--mute); padding: 6px 12px; min-height: 134px; display: flex; align-items: center; border: 1.5px dashed var(--line2); border-radius: 10px }
+.tray ol { min-height: 138px }
+
+/* 서가 */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px }
+.book { display: grid; gap: 6px; padding: 16px 16px 14px; text-align: left; min-height: 150px; border-left: 6px solid var(--ink); border-radius: 6px 12px 12px 6px }
+.book:hover { border-color: var(--ink2); border-left-color: var(--ink) }
+.book b { font-size: 17px; line-height: 1.3 }
+.book .au { font-size: 14px; color: var(--ink2) }
+.book .bm { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--mute); align-items: center }
+.binfo { display: grid; gap: 4px; margin: 6px 0 4px; font-size: 14.5px; color: var(--ink2) }
+.nt { padding: 18px; display: grid; gap: 12px }
+.nt .nh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; align-items: center; font-size: 14px; color: var(--ink2) }
+.nt .nh b { color: var(--ink); font-size: 15px }
+.nt .blk { display: grid; gap: 4px }
+.nt .blk > span { font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: .04em }
+.nt blockquote { margin: 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--line2); font-size: 16.5px; line-height: 1.7; white-space: pre-wrap }
+.nt .tx { white-space: pre-wrap; line-height: 1.65 }
+
+/* 명상 */
+.disc { font-size: 13.5px; color: var(--ink2); line-height: 1.6; margin: 0 0 16px }
+.concepts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+@media (max-width: 700px) { .concepts { grid-template-columns: 1fr } }
+.cc { padding: 18px; display: grid; gap: 6px }
+.cc .sk { font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: .06em }
+.cc h3 { font-size: 19px }
+.cc p { line-height: 1.65 }
+.sutra { margin-top: 14px; padding: 18px; display: grid; gap: 8px }
+.guide { background: var(--sky); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px }
+.guide h3 { font-size: 17px }
+.guide ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
+.guide li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; line-height: 1.6 }
+.guide li em { font-style: normal; font-weight: 600; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13.5px }
+.guide p { line-height: 1.7 }
+.timer { margin-top: 14px; padding: 22px 18px; display: grid; justify-items: center; gap: 14px; text-align: center }
+.timer .disp { font-size: clamp(54px, 12vw, 80px); font-weight: 300; letter-spacing: .02em; font-variant-numeric: tabular-nums; line-height: 1 }
+.timer .sub { font-size: 14px; color: var(--ink2) }
+.timer .bar { width: min(420px, 100%); height: 4px; background: var(--line); border-radius: 2px; overflow: hidden }
+.timer .bar i { display: block; height: 100%; background: var(--ink); width: 0 }
+.after { margin-top: 12px; padding: 18px; display: grid; gap: 12px }
+
+/* 시트(대화상자) */
+.layer { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center }
+.scrim { position: absolute; inset: 0; background: rgba(20, 28, 46, .32) }
+.panel {
+  position: relative; width: min(760px, calc(100% - 32px)); max-height: min(92vh, 940px); overflow: auto; overscroll-behavior: contain;
+  background: var(--bg); border-radius: 16px; box-shadow: 0 20px 60px rgba(20, 28, 46, .22);
+}
+.panel.narrow { width: min(460px, calc(100% - 32px)) }
+.panel .ph2 {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 10px 10px 20px; background: rgba(251, 250, 246, .97); border-bottom: 1px solid var(--line); min-height: 61px;
+}
+.panel .ph2 h2 { font-size: 18px }
+.panel .x { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--ink2) }
+.panel .x:hover { background: #f1efe8 }
+.panel .x svg { width: 22px; height: 22px }
+.panel .pb { padding: 18px 20px 22px; display: grid; gap: 16px }
+.panel .pf {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: rgba(251, 250, 246, .97); border-top: 1px solid var(--line);
+}
+.panel .pf .sp { margin-right: auto; font-size: 13.5px; color: var(--mute) }
+@media (max-width: 640px) {
+  .layer { place-items: end stretch }
+  .panel, .panel.narrow { width: 100%; max-height: 100%; height: 100%; border-radius: 0 }
+  .panel.narrow.dlg { height: auto; border-radius: 16px 16px 0 0 }
+  .panel .pb { padding: 16px 16px 22px }
+  .panel .pf .sp { display: none }
+  .tray { top: 61px }
+}
+.fld { display: grid; gap: 6px }
+.fld > label, .fld > .lb { font-size: 14px; font-weight: 600; color: var(--ink2) }
+.fld .lb small, .fld > label small { font-weight: 400; color: var(--mute) }
+input[type=email], input[type=text], input[type=number], input[type=date], input[type=search], textarea, select {
+  width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line2); background: #fff; font-size: 16px;
+}
+textarea { min-height: 110px; line-height: 1.6; resize: vertical }
+input::placeholder, textarea::placeholder { color: rgba(42, 39, 51, .34) }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px }
+.dateline { display: flex; align-items: center; gap: 10px }
+.dateline input { flex: 1 }
+.dateline .wd { min-width: 62px; padding: 10px 12px; border-radius: 10px; background: var(--lime); font-weight: 600; text-align: center }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5; cursor: pointer }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ink); flex: none }
+.hint { font-size: 13.5px; color: var(--mute); line-height: 1.55 }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; display: grid; gap: 10px }
+details.more summary { cursor: pointer; font-size: 14.5px; color: var(--ink2); min-height: 40px; display: flex; align-items: center }
+.pd { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 640px) { .pd { grid-template-columns: 1fr } }
+.pd .big { border: 1px solid var(--line); border-radius: 14px; background: #fff; aspect-ratio: 1; padding: 10px; display: grid; place-items: center }
+.pd .big svg { width: 100%; height: 100% }
+.pd .nm { display: grid; gap: 6px }
+.pd .nm h3 { font-size: 21px }
+.hist { display: grid; gap: 8px }
+.hist button, .hist .it { text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: grid; gap: 3px; width: 100% }
+.hist button:hover { border-color: var(--ink2) }
+.hist .d { font-size: 13.5px; color: var(--ink2); font-weight: 600 }
+.hist .t { font-size: 14.5px; white-space: pre-wrap }
+.src { display: grid; gap: 10px }
+.src a { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; text-decoration: none }
+.src a:hover { border-color: var(--ink2) }
+.src a span { font-size: 13px; color: var(--mute); overflow-wrap: anywhere }
+.toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 200;
+  background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none;
+  transition: opacity .2s; max-width: calc(100% - 32px)
+}
+.toast.show { opacity: 1 }
+@media (min-width: 861px) { .toast { bottom: 28px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
+
+/* 명상 가이드 */
+.msec { margin-top: 30px }
+.msec:first-of-type { margin-top: 4px }
+.msec > h2 { margin-bottom: 6px }
+.msec > .hint { margin: 0 0 12px }
+.cc .row { margin-top: 4px }
+.lbox { padding: 4px 18px }
+.lr { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 6px }
+.lr:first-child { border-top: 0 }
+.lh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.lr p { margin: 0; line-height: 1.7 }
+.tips { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.65 }
+.src1 { font-size: 12.5px; color: var(--mute); margin: 6px 0 0 }
+.lr .src1 { margin: 0 }
+a.ref { color: var(--accent); text-decoration: underline; text-underline-offset: 2px }
+.gpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 14px }
+.gpick button { text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: 3px; align-content: start; min-height: 92px; color: var(--ink) }
+.gpick button:hover { border-color: var(--ink2) }
+.gpick button[aria-pressed=true] { background: var(--lime); border-color: var(--lime2) }
+.gpick small { font-size: 11.5px; color: var(--accent); font-weight: 500 }
+.gpick b { font-size: 15.5px }
+.gpick span { font-size: 12.5px; color: var(--ink2); line-height: 1.45 }
+@media (max-width: 430px) { .gpick { grid-template-columns: repeat(2, minmax(0, 1fr)) } .gpick button { min-height: 104px; padding: 11px 12px } }
+.guide .gh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.guide .tag { background: #fff }
+.guide .fld { margin: 0 }
+.guide .steps { margin: 2px 0 0; gap: 2px }
+.guide .steps li { grid-template-columns: 44px 1fr; gap: 8px; padding: 7px 10px; border-radius: 9px; line-height: 1.6; font-size: 14.5px }
+.steps time { font-variant-numeric: tabular-nums; color: var(--mute); font-size: 13px; padding-top: 2px }
+.guide .steps li[aria-current] { background: #fff; font-weight: 600 }
+details.why { background: rgba(255, 255, 255, .62); border-radius: 10px; padding: 0 14px }
+details.why summary { cursor: pointer; min-height: 42px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink2) }
+details.why[open] { padding-bottom: 12px }
+details.why > div { display: grid; gap: 3px; margin-bottom: 10px }
+details.why b { font-size: 13px }
+details.why p { margin: 0; line-height: 1.7; font-size: 14px }
+details.why .src1 { margin-bottom: 4px }
+.opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px }
+.opts .check { font-size: 14px; align-items: center }
+.opts .check input { width: 18px; height: 18px; margin: 0 }
+.mores { display: flex; flex: none }
+.top .brand, .mores .more { white-space: nowrap }
+.mores .more { padding: 0 8px !important }
+[hidden] { display: none !important }
+.qr { display: grid; justify-items: center; gap: 10px; text-align: center }
+.qr svg { width: min(260px, 100%); height: auto; border: 1px solid var(--line); border-radius: 12px }
+.qr .qru { font-size: 13px; color: var(--mute); overflow-wrap: anywhere }
+.gated .app, .gated .bnav, .gated #layers { display: none }
+.acct { margin-top: 36px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; display: grid; gap: 6px; font-size: 15px; color: var(--ink2) }
+.sheet .acct { margin-top: 0 }
+.acct .at { display: flex; justify-content: space-between; font-size: 14px; color: var(--mute) }
+.acct .at b { color: var(--ink) }
+.acct .am { font-size: 17px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere }
+.acct .btn { justify-self: center; margin-top: 6px }
+#gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px }
+.gbox { width: min(400px, 100%); display: grid; gap: 14px }
+.gbox h1 { font-size: 28px }
+.gbox .gic { width: 56px; height: 56px; border-radius: 16px; background: var(--lime); display: grid; place-items: center }
+.gbox .gic svg { width: 32px; height: 32px }
+.gbox .btn { min-height: 48px; justify-content: center }
+.gmsg { font-size: 14.5px; background: #f1efe8; border-radius: 10px; padding: 10px 12px }
+.alarm { width: min(460px, 100%); display: grid; gap: 12px; text-align: left; border-top: 1px solid var(--line); padding-top: 14px }
+.alarm .ah { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.alarm .fld { margin: 0 }
+.alarm .seg { justify-self: start }
+.timer .gname { margin: 0; font-weight: 600; font-size: 15px; color: var(--ink2) }
+.cue { margin: 0; max-width: 32em; font-size: 17px; line-height: 1.65; min-height: 3.3em; color: var(--ink) }
+.cue em { display: block; font-style: normal; font-size: 12px; color: var(--mute); margin-bottom: 2px }
+.pacer { position: relative; width: 190px; height: 190px; display: grid; place-items: center; text-align: center }
+.pacer i { position: absolute; inset: 0; border-radius: 50%; background: var(--sky); border: 1px solid #c9dff2; transform: scale(.55) }
+.pacer div { position: relative; display: grid; gap: 2px }
+.pacer b { font-size: 16px }
+.pacer small { font-size: 13px; color: var(--ink2) }
+.srch { margin: 20px 0 10px; font-size: 15px }
+.srch:first-child { margin-top: 0 }
+
+/* 8주 과정 */
+.cintro, .cnow { padding: 20px; display: grid; gap: 10px }
+.cintro h2, .cnow h2 { font-size: 21px }
+.cintro p, .cnow p { margin: 0; line-height: 1.7 }
+.cnow .lh { justify-content: space-between }
+.cbasis { margin-top: 4px; background: var(--sky) }
+.cnow + .cbasis { margin-top: 12px }
+.cbasis > div { display: grid; gap: 3px; margin-bottom: 10px }
+.ch2 { margin: 26px 0 10px; font-size: 17px }
+.plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px }
+.plist.opt { align-items: center }
+.plist.opt > .small { grid-column: 1 / -1 }
+.pl { text-align: left; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; background: #fff; color: var(--ink) }
+.pl:hover { border-color: var(--ink2) }
+.pl b { font-size: 15.5px }
+.pl span { font-size: 13px; color: var(--ink2) }
+.pl em { font-style: normal; font-size: 12px; color: var(--ink); background: var(--lime); border-radius: 6px; padding: 1px 7px; justify-self: start; margin-top: 4px }
+.cstat { font-size: 14.5px }
+.ctip { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px }
+.ctip b { margin-right: 6px }
+.cnow textarea { min-height: 76px }
+.ctoday { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px }
+.ctoday p { margin: 0; line-height: 1.6 }
+.ctoday > .btn { justify-self: start }
+.after .ctoday { margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg) }
+.wks { display: grid; gap: 8px }
+.wk { padding: 0 }
+.wk.now { border-color: var(--lime2) }
+.wk summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 56px }
+.wk summary::-webkit-details-marker { display: none }
+.wk .wn { font-weight: 700; font-size: 13px; color: var(--accent); min-width: 30px }
+.wk .wt { display: grid; gap: 1px; flex: 1 }
+.wk .wt small { font-size: 12.5px; color: var(--mute) }
+.wk .wb { padding: 0 16px 16px; display: grid; gap: 8px }
+.wk .wb p { margin: 0; line-height: 1.7; font-size: 14.5px }
+.plans { display: flex; flex-wrap: wrap; gap: 6px }
+.refl { background: var(--bg); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px }
+.refl p { white-space: pre-wrap }
+@media (max-width: 430px) { .plist { grid-template-columns: 1fr } .cintro, .cnow { padding: 16px } }
+
+/* 폰 설치 안내 (웹 배포판) */
+.pwahint { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: -6px 0 18px }
+.pwahint > div:first-child { flex: 1 1 220px; display: grid; gap: 2px }
+.pwahint .pb { display: flex; gap: 6px; margin-left: auto }
+.pwahint b { font-size: 15px }
+.pwahint span { font-size: 13px; color: var(--ink2) }
+.pwasteps { margin: 6px 0 8px; padding-left: 20px; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.6 }
+
+/* Netlify 무료 요금제 배지가 오른쪽 아래를 덮을 때(웹 배포판): 메뉴와 버튼을 배지 위로 */
+@media (max-width: 860px) {
+  .nlbadge .bnav { padding-bottom: max(62px, calc(6px + env(safe-area-inset-bottom))) }
+  .nlbadge main { padding-bottom: calc(160px + env(safe-area-inset-bottom)) }
+  .nlbadge .toast { bottom: calc(148px + env(safe-area-inset-bottom)) }
+}
+@media (max-width: 1100px) {
+  .nlbadge .panel .pf { padding-bottom: max(62px, calc(12px + env(safe-area-inset-bottom))) }
+}
+
+/* >>> 폰 글자 크기 (web/phone_fonts.py가 만듦) */
+@media (max-width: 640px) {
+  body { font-size: 15px }
+  h1 { font-size: clamp(20px, 2.6vw, 24px) }
+  h2 { font-size: 16px }
+  h3 { font-size: 15px }
+  .small { font-size: 12px }
+  .brand b { font-size: 17px }
+  .nav button { font-size: 14px }
+  .side .foot button { font-size: 13px }
+  .sync { font-size: 12px }
+  .top .brand b { font-size: 16px }
+  .top .more { font-size: 13px }
+  .bnav button { font-size: 11.5px }
+  .head p { font-size: 13.5px }
+  .btn { font-size: 14px }
+  .btn.sm { font-size: 13px }
+  .chip { font-size: 12px }
+  .tag { font-size: 11.5px }
+  .empty { font-size: 14px }
+  .seg button { font-size: 13.5px }
+  .sect > .sh .mute { font-size: 12px }
+  .hello .mute { font-size: 14px }
+  .act b { font-size: 17px }
+  .act span { font-size: 13px }
+  .act b { font-size: 16px }
+  .weekbar .rng { font-size: 14px }
+  .day .w { font-size: 11.5px }
+  .day .d { font-size: 17px }
+  .day .c { font-size: 11px }
+  .cal .wh { font-size: 11.5px }
+  .cal .cd { font-size: 14px }
+  .cal .cd small { font-size: 11px }
+  .dayhead h2 { font-size: 17px }
+  .dayhead .sum { font-size: 13px }
+  .rec .meta { font-size: 13px }
+  .rec .meta b { font-size: 14.5px }
+  .rec .memo { font-size: 14.5px }
+  .strip .sp .fg em { font-size: 11px }
+  .strip .sp b { font-size: 11.5px }
+  .strip .sp small, .tray li b small { font-size: 11px }
+  .mini .mt { font-size: 12px }
+  .mini .mb { font-size: 14px }
+  .ph { font-size: 11.5px }
+  .pc .no { font-size: 11px }
+  .pc b { font-size: 13.5px }
+  .pc i { font-size: 11.5px }
+  .pc small { font-size: 11px }
+  .pc .ord span { font-size: 11.5px }
+  .pc .sel { font-size: 13px }
+  .note { font-size: 12px }
+  .tray .th { font-size: 13px }
+  .tray li .fg em { font-size: 11px }
+  .tray li b { font-size: 11.5px }
+  .tray .none { font-size: 13px }
+  .book b { font-size: 16px }
+  .book .au { font-size: 13px }
+  .book .bm { font-size: 12px }
+  .binfo { font-size: 13.5px }
+  .nt .nh { font-size: 13px }
+  .nt .nh b { font-size: 14px }
+  .nt .blk > span { font-size: 11px }
+  .nt blockquote { font-size: 15.5px }
+  .disc { font-size: 12.5px }
+  .cc .sk { font-size: 11px }
+  .cc h3 { font-size: 17px }
+  .guide h3 { font-size: 16px }
+  .guide li em { font-size: 12.5px }
+  .timer .disp { font-size: clamp(52px, 12vw, 78px) }
+  .timer .sub { font-size: 13px }
+  .panel .ph2 h2 { font-size: 16px }
+  .panel .pf .sp { font-size: 12.5px }
+  .fld > label, .fld > .lb { font-size: 13px }
+  .check { font-size: 14px }
+  .hint { font-size: 12.5px }
+  details.more summary { font-size: 13.5px }
+  .pd .nm h3 { font-size: 19px }
+  .hist .d { font-size: 12.5px }
+  .hist .t { font-size: 13.5px }
+  .src a span { font-size: 12px }
+  .toast { font-size: 14px }
+  .src1 { font-size: 11.5px }
+  .gpick small { font-size: 11px }
+  .gpick b { font-size: 14.5px }
+  .gpick span { font-size: 11.5px }
+  .guide .steps li { font-size: 13.5px }
+  .steps time { font-size: 12px }
+  details.why summary { font-size: 13px }
+  details.why b { font-size: 12px }
+  details.why p { font-size: 13px }
+  .opts .check { font-size: 13px }
+  .timer .gname { font-size: 14px }
+  .cue { font-size: 16px }
+  .cue em { font-size: 11px }
+  .pacer b { font-size: 15px }
+  .pacer small { font-size: 12px }
+  .srch { font-size: 14px }
+  .cintro h2, .cnow h2 { font-size: 19px }
+  .ch2 { font-size: 16px }
+  .pl b { font-size: 14.5px }
+  .pl span { font-size: 12px }
+  .pl em { font-size: 11px }
+  .cstat { font-size: 13.5px }
+  .ctip { font-size: 13px }
+  .wk .wn { font-size: 12px }
+  .wk .wt small { font-size: 11.5px }
+  .wk .wb p { font-size: 13.5px }
+  .pwahint b { font-size: 14px }
+  .pwahint span { font-size: 12px }
+  .pwasteps { font-size: 13.5px }
+}
+/* <<< 폰 글자 크기 */
