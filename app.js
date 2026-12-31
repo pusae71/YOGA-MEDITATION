@@ -624,8 +624,8 @@
   }
 
   /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
-  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, al: '3', iv: '0', sb: true, pv: {} };
-  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, vn: '', vr: '0.85', al: '3', iv: '0', sb: true, pv: {} };
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vn', 'vr', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
   if (!MED.byId(TM.type)) TM.type = 'breath';
   U.mty = TM.type;
   const tmSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TM)); } catch (e) { /* 저장 불가 */ } };
@@ -699,13 +699,31 @@
   document.addEventListener('pointerup', () => { if (TM.st === 'run' && !AL) { audio(); arm(); } });
   /* 음성 안내: 기기의 한국어 음성이 있을 때만 */
   const SP = 'speechSynthesis' in window ? window.speechSynthesis : null;
-  let koVoice = null, voicesSeen = false;
-  function pickVoice() { try { const vs = SP.getVoices(); if (vs.length) voicesSeen = true; koVoice = vs.find(v => /^ko/i.test(v.lang)) || null; } catch (e) { koVoice = null; } }
+  let koVoice = null, voicesSeen = false, koVoices = [];
+  const HQ = /premium|enhanced|향상|고품질|natural|neural/i;
+  // 기기의 한국어 음성들: 고품질(향상된) 음성을 앞에 두고, 내가 고른 목소리가 있으면 그것을 씀
+  function pickVoice() {
+    try {
+      const vs = SP.getVoices(); if (vs.length) voicesSeen = true;
+      koVoices = vs.filter(v => /^ko/i.test(v.lang)).sort((x, y) => (HQ.test(y.name) - HQ.test(x.name)) || x.name.localeCompare(y.name));
+      koVoice = koVoices.find(v => v.name === TM.vn) || koVoices[0] || null;
+    } catch (e) { koVoice = null; koVoices = []; }
+  }
   if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = !!koVoice; pickVoice(); if (had !== !!koVoice && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
   const voiceOK = () => !!SP && (!voicesSeen || !!koVoice);
   function say(text) {
     if (!SP || !TM.voice || !voiceOK()) return;
-    try { SP.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 0.92; SP.speak(u); } catch (e) { /* 음성 없이 진행 */ }
+    try { SP.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = +TM.vr || 0.85; u.pitch = 0.95; SP.speak(u); } catch (e) { /* 음성 없이 진행 */ }
+  }
+  const VRATE = [['0.75', '아주 천천히'], ['0.85', '천천히'], ['0.95', '보통']];
+  const vlabel = v => v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (HQ.test(v.name) ? ' · 고품질' : '');
+  function voiceOpts() {
+    return `<div class="vopts">
+      ${koVoices.length > 1 ? `<div class="fld"><label for="t-vn">목소리</label><select id="t-vn" data-tf="vn">${koVoices.map(v => `<option value="${esc(v.name)}" ${koVoice && koVoice.name === v.name ? 'selected' : ''}>${esc(vlabel(v))}</option>`).join('')}</select></div>` : ''}
+      <div class="fld"><span class="lb">말하는 속도</span><div class="seg" role="group" aria-label="말하는 속도">${VRATE.map(([v, t]) => `<button data-act="tvr" data-v="${v}" aria-pressed="${String(TM.vr) === v}">${t}</button>`).join('')}</div></div>
+      <button class="btn sm" data-act="tvtest">들어 보기</button>
+      <p class="hint">목소리는 이 기기에 들어 있는 한국어 음성을 써요. 아이폰이라면 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 더 자연스러운 음성(향상된 음성)을 내려받은 뒤 앱을 다시 열면 여기 목록에 나와요.</p>
+    </div>`;
   }
   const cueHTML = (g, k) => k < 0 ? '' : `<em>${k + 1} / ${g.steps.length}단계</em>${esc(g.steps[k][1])}`;
   function cueTick() {
@@ -790,6 +808,7 @@
     const opts = TM.st === 'done' ? '' : `<div class="opts">
         ${g.steps.length ? `<label class="check"><input type="checkbox" data-tf="cue" ${TM.cue ? 'checked' : ''}><span>단계가 바뀔 때 작은 종</span></label>` : ''}
         ${g.steps.length && SP ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && voiceOK() ? 'checked' : ''} ${voiceOK() ? '' : 'disabled'}><span>음성으로 읽어 주기${voiceOK() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
+        ${g.steps.length && SP && TM.voice && voiceOK() ? voiceOpts() : ''}
         ${pc ? `<label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label>` : ''}
       </div>`;
     const timer = `<div class="card timer">
@@ -1444,6 +1463,8 @@
       lastPh = ''; tmSave(); arm(true); render();
       if (g.steps.length) say(g.steps[0][1]);
     },
+    tvr: d => { TM.vr = d.v; tmSave(); $$('[data-act=tvr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say('숨을 편안히 내쉬어 보세요.'); },
+    tvtest: () => { const g = curG(); say(g.steps.length ? g.steps[0][1] : '편히 앉아 숨을 느껴 보세요.'); },
     tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
     tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
     tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
@@ -1530,7 +1551,7 @@
     if (t.id === 'aq') { U.aq = t.value; $('#agrid').innerHTML = gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq); $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a'); return; }
     if (t.id === 'bq') { U.bq = t.value; const pos = t.selectionStart; render(); const n = $('#bq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) { /* 무시 */ } return; }
     if (t.dataset.pn) { setPN(t.dataset.pn, t.value); return; }
-    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice' && t.checked) say('음성 안내를 켰어요.'); if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
+    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) say('음성 안내를 켰어요.'); if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.'); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
     if (i < 0 || !L[i]) return;
     if (t.dataset.pq) { L[i].d.pk.q = t.value; const el = layerEl(i); $('.pgrid', el).innerHTML = pickerGrid(L[i]); $$('[data-act=ptab]', el).forEach(b => b.setAttribute('aria-pressed', !t.value && b.dataset.v === L[i].d.pk.tab)); return; }
     if (t.dataset.f) L[i].d[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value;

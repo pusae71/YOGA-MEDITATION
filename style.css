@@ -648,3 +648,6 @@ details.why .src1 { margin-bottom: 4px }
 .mvc { font-size: 13px; color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums }
 .mvc b { color: var(--ink); font-weight: 600 }
 .mvk { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 10px }
+.vopts { display: grid; gap: 10px; padding: 10px 0 2px; justify-items: center }
+.vopts .fld { width: 100% }
+.vopts select { max-width: 100% }
