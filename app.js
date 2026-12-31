@@ -142,7 +142,7 @@
   }
 
   /* ---------- 화면 상태 ---------- */
-  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', gfam: null, hl: null };
+  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', gfam: null, hl: null, mvp: 'all', mvc: null };
   const L = []; // 열린 시트들
   /* QR에 넣을 주소: 웹사이트로 올렸으면 그 주소, 아니면 Claude의 앱 주소 */
   const APPURL = window.CLOUD ? location.origin + location.pathname : 'https://claude.ai/artifact/CuZRAfvcEhUCT3MXEz1jwM';
@@ -225,7 +225,7 @@
     const mainAct = mode === 'browse' ? 'pose' : 'pick';
     const selLabel = mode === 'browse' ? '오늘 수련에 추가' : mode === 'note' ? (on ? '연결 해제' : '연결') : mode === 'one' ? '이 동작 고르기' : (on ? '한 번 더 추가' : '선택');
     return `<div class="pc${on ? ' on' : ''}" data-key="${k}">
-      <button class="main" data-act="${mainAct}" data-key="${k}" aria-label="${esc(p.ko)} ${mode === 'browse' ? '자세히 보기' : '선택'}${on ? `, 선택 순서 ${order.join(', ')}` : ''}"><span class="fg">${fig(p)}</span><span class="no">${plabel(p)}</span><b>${esc(p.ko)}</b>${p.roman ? `<i>${esc(p.roman)}</i>` : ''}${extra ? `<small>${esc(extra)}</small>` : ''}</button>
+      <button class="main" data-act="${mainAct}" data-key="${k}" aria-label="${esc(p.ko)} ${mode === 'browse' ? '자세히 보기' : '선택'}${on ? `, 선택 순서 ${order.join(', ')}` : ''}"><span class="fg">${fig(p)}</span><span class="no">${plabel(p)}</span><b>${esc(p.ko)}</b>${p.roman ? `<i>${esc(p.roman)}</i>` : ''}${p.mv ? `<span class="mv">${esc(p.mv.join(' · '))}</span>` : ''}${extra ? `<small>${esc(extra)}</small>` : ''}</button>
       ${on ? `<span class="ord" aria-hidden="true">${order.map(n => `<span>${esc(n)}</span>`).join('')}</span>` : ''}
       <button class="ic zoom" data-act="pose" data-key="${k}" aria-label="${esc(p.ko)} 그림 크게 보기">${IC.zoom}</button>
       <button class="ic star" data-act="fav" data-key="${k}" aria-pressed="${fav}" aria-label="${esc(p.ko)} 즐겨찾기">${fav ? IC.starF : IC.star}</button>
@@ -350,10 +350,37 @@
   function vAsanas() {
     if (!U.atab) U.atab = recentKeys().length ? 'recent' : 'all';
     return `<div class="head"><div><h1>아사나</h1><p>Light on Yoga 항목 번호로 정리한 자세 목록이에요. 그림을 누르면 내 메모와 수련한 날짜가 보여요.</p></div></div>
+      ${mvHTML()}
       <div class="tools"><label class="search"><span class="sr">자세 검색</span>${IC.search}<input type="search" id="aq" value="${esc(U.aq)}" placeholder="이름, 별칭, 번호로 찾기 (예: 다운독, Adho Mukha, 033)" autocomplete="off"></label>
       <div id="atabs">${tabsHTML(U.atab, U.asort, U.aq, 'a')}</div></div>
       <div class="grid" id="agrid">${gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq)}</div>
       <p class="note">번호는 Light on Yoga의 항목 번호로, 도판 번호·페이지·난이도와 별개예요. 한글 이름은 검색을 돕는 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요. 그림은 책의 사진이 아니라 새로 만든 AI 일러스트 시안이에요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 확인할 점을 적어 두었어요.</p>`;
+  }
+
+  /* ---------- 움직임별 누적 ---------- */
+  const MVP = [['all', '전체 누적'], ['year', '올해'], ['month', '이번 달']];
+  function mvStats(per) {
+    const t = today(), from = per === 'year' ? t.slice(0, 4) : per === 'month' ? t.slice(0, 7) : '';
+    const by = {}, poses = {};
+    let n = 0;
+    S.yoga.forEach(r => {
+      if (from && !(r.date || '').startsWith(from)) return;
+      (r.poses || []).forEach(x => {
+        const k = canon(x.k), p = pz(k), m = p.mv ? p.mv[0] : '분류 없음';
+        by[m] = (by[m] || 0) + 1; n++;
+        (poses[m] = poses[m] || {})[k] = (poses[m][k] || 0) + 1;
+      });
+    });
+    const rows = Object.keys(by).sort((a, b) => by[b] - by[a] || POSE_MOVES.indexOf(a) - POSE_MOVES.indexOf(b)).map(m => ({ m, c: by[m], ks: Object.entries(poses[m]).sort((a, b) => b[1] - a[1]) }));
+    return { n, rows, kinds: new Set(Object.values(poses).flatMap(o => Object.keys(o))).size };
+  }
+  function mvHTML() {
+    const st = mvStats(U.mvp), max = st.rows.length ? st.rows[0].c : 1;
+    const head = `<div class="mvh"><h2>움직임별 누적</h2><div class="seg" role="group" aria-label="기간">${MVP.map(([v, t]) => `<button data-act="mvp" data-v="${v}" aria-pressed="${U.mvp === v}">${t}</button>`).join('')}</div></div>`;
+    if (!st.n) return `<section class="card mvs" id="mvs">${head}<p class="hint">${U.mvp === 'all' ? '수련 기록에 자세를 담으면 후굴·전굴·비틀기처럼 어떤 움직임을 얼마나 했는지 여기에 쌓여요.' : '이 기간에는 아직 자세를 담은 수련 기록이 없어요.'}</p></section>`;
+    return `<section class="card mvs" id="mvs">${head}
+      <p class="small mute">자세 ${st.n}번 기록 · ${st.kinds}가지 자세. 한 자세는 대표 움직임 하나로 세어요. 줄을 누르면 그 움직임으로 한 자세가 보여요.</p>
+      <div class="mvl">${st.rows.filter((r, j) => U.mvall || st.rows.length <= 6 || j < 5 || r.m === U.mvc).map(r => { const pc = Math.round(r.c / st.n * 100), open = U.mvc === r.m; return `<button class="mvr" data-act="mvc" data-v="${esc(r.m)}" aria-expanded="${open}"><span class="mvn">${esc(r.m)}</span><span class="mvb"><i style="width:${(r.c / max * 100).toFixed(1)}%"></i></span><span class="mvc"><b>${pc}%</b> ${r.c}번</span></button>${open ? `<div class="mvk">${r.ks.map(([k, c]) => { const p = pz(k); return `<button class="chip" data-act="pose" data-key="${esc(k)}">${esc(p.ko)} <span class="mute">${c}번</span></button>`; }).join('')}</div>` : ''}`; }).join('')}</div>${st.rows.length > 6 ? `<button class="btn sm ghost" data-act="mvall">${U.mvall ? '접기' : `나머지 ${st.rows.length - 5}개 보기`}</button>` : ''}</section>`;
   }
 
   /* ---------- 화면: 독서 노트 ---------- */
@@ -866,6 +893,8 @@
       const body = `<div class="pd"><div class="big">${p.n ? img(p, true) : '<span class="ph" role="img" aria-label="그림 없음">내가 추가한 자세라 그림이 없어요</span>'}</div>
         <div class="nm"><span class="small mute">${p.custom ? '내가 추가한 자세' : `Light on Yoga 항목 ${p.no}${plate.length ? ' · ' + esc(plate.join(', ')) : ''}`}</span>
           <h3>${esc(p.ko)}</h3>${p.roman ? `<span>${esc(p.roman)}</span>` : ''}
+          ${p.mv ? `<div class="mvtags"><span class="small mute">움직임</span>${p.mv.map((m, j) => `<span class="tag${j ? '' : ' lime'}">${esc(m)}</span>`).join('')}</div>` : ''}
+          ${p.desc ? `<p class="pdesc">${esc(p.desc)}</p>` : ''}
           <div class="row">${p.kind === '무드라' ? '<span class="tag">무드라</span>' : ''}${k === 'LOY-200' ? '<span class="tag">이완 자세</span>' : ''}${POSE_REVIEW[p.n] ? '<span class="tag">검토할 그림</span>' : ''}</div>
           ${POSE_REVIEW[p.n] ? `<p class="small mute">그림에서 확인할 점: ${esc(POSE_REVIEW[p.n])}</p>` : ''}
           ${p.sub ? `<p>${esc(p.sub)}</p>` : ''}
@@ -1326,6 +1355,9 @@
     /* 아사나 화면 */
     atab: d => { U.atab = d.v; U.aq = ''; if (d.v !== 'recent' && U.asort === 'recent') U.asort = 'num'; render(); },
     asort: d => { U.asort = d.v; render(); },
+    mvp: d => { U.mvp = d.v; U.mvc = null; const el = $('#mvs'); if (el) el.outerHTML = mvHTML(); },
+    mvall: () => { U.mvall = !U.mvall; const el = $('#mvs'); if (el) el.outerHTML = mvHTML(); },
+    mvc: d => { U.mvc = U.mvc === d.v ? null : d.v; const el = $('#mvs'); if (el) el.outerHTML = mvHTML(); },
     /* 일지 */
     day: d => { U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); render(); },
     hday: d => { U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); go('journal'); },
