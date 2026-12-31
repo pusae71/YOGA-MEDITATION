@@ -354,7 +354,7 @@
       <div class="tools"><label class="search"><span class="sr">자세 검색</span>${IC.search}<input type="search" id="aq" value="${esc(U.aq)}" placeholder="이름, 별칭, 번호로 찾기 (예: 다운독, Adho Mukha, 033)" autocomplete="off"></label>
       <div id="atabs">${tabsHTML(U.atab, U.asort, U.aq, 'a')}</div></div>
       <div class="grid" id="agrid">${gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq)}</div>
-      <p class="note">번호는 Light on Yoga의 항목 번호로, 도판 번호·페이지·난이도와 별개예요. 한글 이름은 검색을 돕는 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요. 그림은 책의 사진이 아니라 새로 만든 AI 일러스트 시안이에요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 확인할 점을 적어 두었어요.</p>`;
+      <p class="note">번호는 Light on Yoga의 항목 번호로, 도판 번호·페이지·난이도와 별개예요. 한글 이름은 검색을 돕는 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요. 그림은 책의 사진이 아니라 새로 만든 AI 일러스트 시안이에요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 자세마다 붙인 움직임 갈래와 설명도 모양을 알려 주는 짧은 요약이라, 처음 하는 자세는 선생님과 함께 익혀 주세요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 확인할 점을 적어 두었어요.</p>`;
   }
 
   /* ---------- 움직임별 누적 ---------- */
