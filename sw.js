@@ -1,7 +1,7 @@
 /* 오프라인용 캐시: 앱 파일은 네트워크 우선(매번 서버에 새 버전이 있는지 확인), 자세 그림은 캐시 우선.
    배포 때 파일 주소에 ?v=버전 이 붙으므로 캐시에는 주소의 ? 앞부분으로 한 벌만 저장해요. */
 const V = 'yoga-v3';
-const CORE = ['./', 'index.html', 'style.css', 'config.js', 'supabase.min.js', 'cloud.js', 'pwa.js', 'data.js', 'figures.js', 'meditation.js', 'qrcode.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CORE = ['./', 'index.html', 'style.css', 'config.js', 'supabase.min.js', 'cloud.js', 'pwa.js', 'data.js', 'posemeta.js', 'figures.js', 'meditation.js', 'qrcode.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const key = u => { const x = new URL(u); return x.origin + x.pathname; };
 const keep = (r, res) => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(key(r.url), c)); } return res; };
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });

@@ -636,22 +636,7 @@
   const noMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 아이폰 무음 모드에서도 명상 소리가 나도록(사파리 16.4+): 재생용 오디오로 알림
   function playback() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 지원 안 함 */ } }
-  /* 아이폰 무음 모드: 웹 소리는 꺼지지만 음악 파일 재생은 들림. 명상하는 동안 소리 없는 짧은 파일을 반복 재생해
-     앱 전체를 ‘음악 재생’ 상태로 두면 종소리와 음성 안내가 무음 모드에서도 나오게 됨 */
-  let keepEl = null;
-  function silentWav() {
-    const n = 8000, b = new Uint8Array(44 + n), d = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
-    s(0, 'RIFF'); d.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
-    d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); s(36, 'data'); d.setUint32(40, n, true); b.fill(128, 44);
-    let bin = ''; b.forEach(x => bin += String.fromCharCode(x)); return 'data:audio/wav;base64,' + btoa(bin);
-  }
-  function keepAudio(on) {
-    try {
-      if (on) { if (!keepEl) { keepEl = new Audio(silentWav()); keepEl.loop = true; keepEl.setAttribute('playsinline', ''); } const pr = keepEl.play(); if (pr && pr.catch) pr.catch(() => { /* 막힘 */ }); }
-      else if (keepEl) keepEl.pause();
-    } catch (e) { /* 지원 안 함 */ }
-  }
-  function audio() { playback(); keepAudio(true); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
+  function audio() { playback(); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
   function note(freq, peak, len) {
     try {
       if (!actx) return;
@@ -688,7 +673,7 @@
   let AL = null, ringEnd = 0, ringT = 0;
   function hush() {
     if (AL && actx) { const t = actx.currentTime; AL.hits.forEach(h => { try { h.out.gain.setTargetAtTime(0, t, 0.12); h.oscs.forEach(o => o.stop(t + 0.8)); } catch (e) { /* 이미 끝난 소리 */ } }); }
-    AL = null; ringEnd = 0; clearTimeout(ringT); if (TM.st === 'idle' && !curU) keepAudio(false);
+    AL = null; ringEnd = 0; clearTimeout(ringT);
     const b = $('#ringoff'); if (b) b.remove();
   }
   const strike = after => AL.hits.push(bowl(actx, AL.at + Math.max(0.02, after), 0.75, true));
@@ -741,7 +726,7 @@
       const st = m => { if (check) { const el = $('#vstat'); if (el) el.textContent = m; } };
       st(`보냄 · ${koVoice ? koVoice.name : '기기 기본 한국어'} · 이 기기의 한국어 음성 ${koVoices.length}개`);
       u.onstart = () => { started = true; st(`읽는 중 · ${koVoice ? koVoice.name : '기기 기본 한국어'}`); };
-      u.onend = () => { if (curU === u) curU = null; if (TM.st !== 'run') setTimeout(() => { if (TM.st !== 'run' && !curU) keepAudio(false); }, 1500); st(started ? '다 읽었어요. 소리가 안 들렸다면 무음 스위치와 볼륨을 확인해 주세요.' : '끝났다는 신호만 왔어요(소리를 내지 못함). 다른 목소리를 골라 보세요.'); };
+      u.onend = () => { if (curU === u) curU = null; st(started ? '다 읽었어요. 소리가 안 들렸다면 무음 스위치와 볼륨을 확인해 주세요.' : '끝났다는 신호만 왔어요(소리를 내지 못함). 다른 목소리를 골라 보세요.'); };
       u.onerror = e => { const m = '음성을 낼 수 없어요 (' + (e && e.error || '오류') + ')'; st(m); if (check && e && e.error !== 'interrupted' && e.error !== 'canceled') toast(m); };
       curU = u;
       const go = () => { try { if (SP.paused) SP.resume(); SP.speak(u); } catch (e) { /* 음성 없이 진행 */ } };
@@ -804,7 +789,7 @@
     wake(TM.st === 'run');
     if (TM.st !== 'run') return;
     tick = setInterval(() => {
-      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const cx = cwk(); if (cx && cx.w.q) setTimeout(() => { if (TM.st === 'done') say('오늘의 돌아보기. ' + cx.w.q); }, 6000); setTimeout(() => { if (TM.st !== 'run') keepAudio(false); }, ringLen(rings()) * 1000 + 25000); if (U.v === 'meditation') render(); return; }
+      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const cx = cwk(); if (cx && cx.w.q) setTimeout(() => { if (TM.st === 'done') say('오늘의 돌아보기. ' + cx.w.q); }, 6000); if (U.v === 'meditation') render(); return; }
       const d = $('#tdisp'), b = $('#tbar');
       if (d) d.textContent = clock(TM.dur - elapsed());
       if (b) b.style.width = (elapsed() / TM.dur * 100).toFixed(1) + '%';
@@ -859,9 +844,9 @@
         <div class="bar" aria-hidden="true"><i id="tbar" style="width:${idle ? 0 : (elapsed() / TM.dur * 100).toFixed(1)}%"></i></div>
         <p class="sub">${TM.st === 'run' ? '진행 중이에요. 일찍 끝내도 실제로 한 시간만큼 저장할 수 있어요.' : TM.st === 'pause' ? `일시 정지 · 지금까지 ${fdur(elapsed())}` : TM.st === 'done' ? `마쳤어요 · 실제 진행 ${fdur(elapsed())}` : `${TM.dur / 60}분 · ${esc(g.name)}${g.steps.length ? ` · 안내 ${g.steps.length}단계` : ''}${rings() ? ' · 끝나면 싱잉볼이 울려요' : ''}`}</p>
         ${TM.st === 'done' && ringEnd > Date.now() ? '<button class="btn lime" id="ringoff" data-act="aloff">알람 끄기</button>' : ''}
+        ${btns ? `<div class="row tbtns">${btns}</div>` : ''}
         ${opts}
         ${idle || TM.st === 'pause' ? alarmHTML() : ''}
-        <div class="row">${btns}</div>
       </div>`;
     if (!idle) return `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
     return `${courseToday()}<p class="disc">가이드 문구는 요가 경전과 명상 연구를 참고해 앱을 위해 새로 쓴 안내예요. 경전이나 논문의 직접 인용이 아니고, 『요가 디피카』의 시간표나 명상법 목록도 아니에요. 각 가이드의 ‘근거 보기’에서 참고 자료를 볼 수 있어요. 처음이라면 ‘이해하기’의 앉는 자리와 안전 안내를 먼저 읽어 보세요.</p>
@@ -1506,9 +1491,9 @@
     },
     tvr: d => { TM.vr = d.v; tmSave(); $$('[data-act=tvr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say('숨을 편안히 내쉬어 보세요.'); },
     tvtest: () => { audio(); const g = curG(); say(g.steps.length ? g.steps[0][1] : '편히 앉아 숨을 느껴 보세요.', true); },
-    tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); keepAudio(false); tmSave(); clearInterval(tick); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
+    tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
     tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
-    tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); keepAudio(false); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
+    tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
     tsave: () => {
       hush();
       if (!isDate(TM.date)) { toast('날짜를 확인해 주세요'); return; }
