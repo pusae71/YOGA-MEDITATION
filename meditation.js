@@ -890,5 +890,12 @@ window.MED = (() => {
     }
     return { i: 0, k: 'in', txt: pc.ph[0][2], left: pc.ph[0][1], scale: .55, n: 0 };
   }
-  return { R, G, END, FAMILIES, SEAT, HOWLONG, SAFE, COURSE, byId, times, stepAt, phase };
+  /* 음성 안내 문장. 앱과 녹음 도구(tools/voice)가 같은 문장과 같은 열쇠를 써요.
+     문장을 고치면 열쇠가 달라져 녹음이 없는 문장이 되므로, tools/voice로 다시 만들어 주세요. */
+  const weekIntro = n => { const w = COURSE.weeks[n - 1], g = w && w.goal.replace(/[.。]$/, ''); return w ? `${n}주차, ${w.t}. 이번 주 목표는 ${g}${/기$/.test(g) ? '예요' : ''}.` : ''; };
+  const weekAsk = n => { const w = COURSE.weeks[n - 1]; return w && w.q ? '오늘의 돌아보기. ' + w.q : ''; };
+  const SAY = { on: '음성 안내를 켰어요.', rate: '숨을 편안히 내쉬어 보세요.', test: '편히 앉아 숨을 느껴 보세요.' };
+  const sayAll = () => [...Object.values(SAY), ...G.flatMap(g => g.steps.map(s => s[1])), ...COURSE.weeks.flatMap((w, i) => [weekIntro(i + 1), weekAsk(i + 1)])].filter(Boolean);
+  const sayKey = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  return { R, G, END, FAMILIES, SEAT, HOWLONG, SAFE, COURSE, byId, times, stepAt, phase, weekIntro, weekAsk, SAY, sayAll, sayKey };
 })();

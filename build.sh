@@ -12,7 +12,7 @@ V="${SHA:0:8}"
 
 rm -rf _site
 mkdir _site
-cp -r index.html style.css *.js manifest.webmanifest icons asanas _site/
+cp -r index.html style.css *.js manifest.webmanifest icons asanas voice _site/
 touch _site/.nojekyll
 
 # 스크립트와 스타일 주소에도 버전을 붙여, 브라우저·CDN에 남은 예전 파일을 쓰지 않게 해요.

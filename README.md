@@ -4,6 +4,7 @@
 
 ## 구성
 - `index.html`, `style.css`, `app.js`, `data.js`, `figures.js`, `meditation.js`, `qrcode.js`, `asanas/` — 앱 본체
+- `voice/`, `voicelist.js` — 명상 단계와 48주 과정을 읽어 주는 음성 파일과 그 목록(아래 ‘안내 음성’)
 - `config.js` — Supabase 주소와 공개(publishable) 키. 기록은 RLS로 본인 것만 읽고 쓸 수 있음
 - `cloud.js` — 메일 로그인(OTP/로그인 링크)과 `docs` 테이블 실시간 동기화
 - `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` — 홈 화면 추가, 오프라인 캐시
@@ -11,6 +12,13 @@
 - `build.sh` — 배포할 파일을 `_site/`에 모으고 배포 버전을 찍음(새 버전이 있으면 앱에 ‘업데이트’ 버튼이 뜸)
 - `.github/workflows/pages.yml` — `main`에 푸시하면 `build.sh`로 GitHub Pages에 배포
 - `netlify.toml` — Netlify에 연결해 두면 `main`에 푸시할 때 같은 `build.sh`로 Netlify에도 배포
+
+## 안내 음성
+아이폰의 읽어 주기(speechSynthesis)는 무음 모드에서 소리가 꺼져서, 문장마다 음성 파일을 미리 만들어 넣었어요.
+[Supertonic 3](https://huggingface.co/Supertone/supertonic-3)(모델 OpenRAIL-M, 목소리 M5)로 만든 AI 음성이고, 사용 조건에 따라 앱에 AI가 만든 목소리라고 적어 두었어요.
+`meditation.js`의 문장을 고치면 그 문장의 음성도 다시 만들어야 해요. 만들지 않은 문장은 폰의 읽어 주기로 넘어가요.
+- `tools/voice/texts.js` — 읽을 문장 목록. 숫자와 기호를 한글로 풀어 써요
+- `tools/voice/make.py` — 없는 문장만 새로 만들고 안 쓰는 파일을 지운 뒤 `voicelist.js`를 고쳐 써요
 
 ## 데이터베이스
 `public.docs (user_id uuid, id text, body jsonb, updated_at)`, 기본 키 `(user_id, id)`, RLS `auth.uid() = user_id`, Realtime 켜짐.
