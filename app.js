@@ -634,7 +634,9 @@
   const curG = () => MED.byId(TM.st === 'idle' ? U.mty : TM.type) || MED.G[0];
   const curPace = g => g.paces ? g.paces[Math.min(g.paces.length - 1, +(TM.pv[g.id] || 0))] : null;
   const noMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function audio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
+  // 아이폰 무음 모드에서도 명상 소리가 나도록(사파리 16.4+): 재생용 오디오로 알림
+  function playback() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 지원 안 함 */ } }
+  function audio() { playback(); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
   function note(freq, peak, len) {
     try {
       if (!actx) return;
@@ -711,9 +713,23 @@
   }
   if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = !!koVoice; pickVoice(); if (had !== !!koVoice && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
   const voiceOK = () => !!SP && (!voicesSeen || !!koVoice);
-  function say(text) {
+  /* 아이폰 사파리: cancel 직후 바로 speak 하면 소리가 사라지는 일이 있어, 말하는 중일 때만 멈추고 잠깐 뒤에 말함.
+     말 객체는 끝날 때까지 붙잡아 둠(중간에 사라지면 소리가 끊김). check=true면 소리가 시작되지 않을 때 알려 줌 */
+  let curU = null;
+  function say(text, check) {
     if (!SP || !TM.voice || !voiceOK()) return;
-    try { SP.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = +TM.vr || 0.85; u.pitch = 0.95; SP.speak(u); } catch (e) { /* 음성 없이 진행 */ }
+    playback();
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = +TM.vr || 0.85; u.pitch = 0.95; u.volume = 1;
+      let started = false;
+      u.onstart = () => { started = true; };
+      u.onend = () => { if (curU === u) curU = null; };
+      u.onerror = e => { if (check && e && e.error !== 'interrupted' && e.error !== 'canceled') toast('음성을 낼 수 없어요 (' + (e.error || '오류') + ')'); };
+      curU = u;
+      const go = () => { try { if (SP.paused) SP.resume(); SP.speak(u); } catch (e) { /* 음성 없이 진행 */ } };
+      if (SP.speaking || SP.pending) { SP.cancel(); setTimeout(go, 150); } else go();
+      if (check) setTimeout(() => { if (!started && curU === u) toast('소리가 안 나면 무음 모드를 끄고 볼륨을 올려 주세요'); }, 2500);
+    } catch (e) { /* 음성 없이 진행 */ }
   }
   const VRATE = [['0.75', '아주 천천히'], ['0.85', '천천히'], ['0.95', '보통']];
   const vlabel = v => v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (HQ.test(v.name) ? ' · 고품질' : '');
@@ -1464,7 +1480,7 @@
       if (g.steps.length) say(g.steps[0][1]);
     },
     tvr: d => { TM.vr = d.v; tmSave(); $$('[data-act=tvr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say('숨을 편안히 내쉬어 보세요.'); },
-    tvtest: () => { const g = curG(); say(g.steps.length ? g.steps[0][1] : '편히 앉아 숨을 느껴 보세요.'); },
+    tvtest: () => { audio(); const g = curG(); say(g.steps.length ? g.steps[0][1] : '편히 앉아 숨을 느껴 보세요.', true); },
     tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
     tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
     tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } render(); },
@@ -1551,7 +1567,7 @@
     if (t.id === 'aq') { U.aq = t.value; $('#agrid').innerHTML = gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq); $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a'); return; }
     if (t.id === 'bq') { U.bq = t.value; const pos = t.selectionStart; render(); const n = $('#bq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) { /* 무시 */ } return; }
     if (t.dataset.pn) { setPN(t.dataset.pn, t.value); return; }
-    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) say('음성 안내를 켰어요.'); if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.'); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
+    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) { audio(); say('음성 안내를 켰어요.', true); } if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.'); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
     if (i < 0 || !L[i]) return;
     if (t.dataset.pq) { L[i].d.pk.q = t.value; const el = layerEl(i); $('.pgrid', el).innerHTML = pickerGrid(L[i]); $$('[data-act=ptab]', el).forEach(b => b.setAttribute('aria-pressed', !t.value && b.dataset.v === L[i].d.pk.tab)); return; }
     if (t.dataset.f) L[i].d[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value;
