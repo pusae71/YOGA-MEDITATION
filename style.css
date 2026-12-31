@@ -511,6 +511,7 @@ details.why .src1 { margin-bottom: 4px }
   .nlbadge .bnav { padding-bottom: max(62px, calc(6px + env(safe-area-inset-bottom))) }
   .nlbadge main { padding-bottom: calc(160px + env(safe-area-inset-bottom)) }
   .nlbadge .toast { bottom: calc(148px + env(safe-area-inset-bottom)) }
+  .nlbadge .upd { bottom: calc(136px + env(safe-area-inset-bottom)) }
 }
 @media (max-width: 1100px) {
   .nlbadge .panel .pf { padding-bottom: max(62px, calc(12px + env(safe-area-inset-bottom))) }

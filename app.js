@@ -3,6 +3,8 @@
    저장: 이 브라우저(localStorage)에 자동 저장 + Claude 계정에 로그인되어 있으면 개인 공간(data/users/<id>)에 동기화 */
 {
   'use strict';
+  // Netlify 무료 요금제 주소에는 오른쪽 아래에 ‘Powered by Netlify’ 배지가 붙음(요금제에 포함, 숨길 수 없음): 메뉴와 버튼을 배지 위로 올림
+  if (/\.netlify\.app$/.test(location.hostname)) document.documentElement.classList.add('nlbadge');
 
   /* ---------- 작은 도구 ---------- */
   const $ = (s, r = document) => r.querySelector(s);
