@@ -142,7 +142,7 @@
   }
 
   /* ---------- 화면 상태 ---------- */
-  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: 'learn', mty: 'breath', gfam: null, hl: null, mvp: 'all', mvc: null };
+  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: null, mty: 'breath', gfam: null, hl: null, mvp: 'all', mvc: null };
   const L = []; // 열린 시트들
   /* QR에 넣을 주소: 웹사이트로 올렸으면 그 주소, 아니면 Claude의 앱 주소 */
   const APPURL = window.CLOUD ? location.origin + location.pathname : 'https://claude.ai/artifact/CuZRAfvcEhUCT3MXEz1jwM';
@@ -499,22 +499,26 @@
       <p class="pd">48주 과정이 끝난 뒤 그해 마지막 날까지 남은 날이에요. 47주차에 짠 나만의 일과를 이어 가며 체크해 보세요.</p>
       <div class="wks">${ns.map(n => `<div class="wk card"><div class="wb" style="padding-top:14px">${checkRow(c, n, end)}</div></div>`).join('')}</div></details>`;
   }
-  const planBtn = (g, m, note, done, q) => { const x = MED.byId(g); return `<button class="pl" data-act="coursego" data-g="${g}" data-m="${m}"${q ? ` data-q="${q}"` : ''}><b>${esc(x.name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}</button>`; };
-  const pchip = ([g, m, note]) => `<span class="chip">${esc(MED.byId(g).name)} ${m}분${note ? ' · ' + esc(note) : ''}</span>`;
+  // 과정의 연습 버튼: 누르면 그 자리에서 바로 명상과 음성 안내가 시작됨. n: 주차, q: 이어서 할 순서의 위치
+  const goAttr = (n, g, m, q) => `data-act="coursego" data-w="${n}" data-g="${g}" data-m="${m}"${q ? ` data-q="${q}"` : ''}`;
+  const PLAY = '<i class="play" aria-hidden="true"></i>';
+  const planBtn = (n, g, m, note, done, q) => `<button class="pl" ${goAttr(n, g, m, q)}><b>${esc(MED.byId(g).name)} ${m}분</b><span>${esc(note)}</span>${done ? '<em>이번 주에 했어요</em>' : ''}${PLAY}</button>`;
+  const goChip = (n, [g, m, note], q) => `<button class="chip go" ${goAttr(n, g, m, q)}>${PLAY}${esc(MED.byId(g).name)} ${m}분${note ? ' · ' + esc(note) : ''}</button>`;
   const longMin = w => w.long.seq.reduce((a, s) => a + s[1], 0);
   const lifeP = w => w.life ? `<p class="clife"><b>이번 주 일상 연습</b> ${esc(w.life)}</p>` : '';
   const safeP = w => w.safe ? `<p class="csafe"><b>안전하게</b> ${esc(w.safe)}</p>` : '';
-  function weekBody(w) {
+  function weekBody(n) {
+    const w = CWK(n);
     return `<p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-      <div class="plans">${w.plan.map(pchip).join('')}${(w.opt || []).map(pchip).join('')}</div>
-      ${lifeP(w)}${w.long ? `<p><b>${esc(w.long.t)} ${longMin(w)}분</b> ${w.long.seq.map(([g, m]) => `${esc(MED.byId(g).name)} ${m}`).join(' → ')}${w.long.note ? ` · ${esc(w.long.note)}` : ''}</p>` : ''}
+      <p class="small mute">연습을 누르면 바로 안내가 시작돼요.</p><div class="plans">${w.plan.map((s, i) => goChip(n, s, w.seq ? 'p' + i : '')).join('')}${(w.opt || []).map(s => goChip(n, s)).join('')}</div>
+      ${lifeP(w)}${w.long ? `<p><b>${esc(w.long.t)} ${longMin(w)}분</b>${w.long.note ? ` · ${esc(w.long.note)}` : ' · 차례로'}</p><div class="plans">${w.long.seq.map((s, i) => goChip(n, s, 'l' + i)).join('')}</div>` : ''}
       <p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p>${safeP(w)}`;
   }
   function weekCard(c, n) {
     const w = CWK(n), cur = c && !c.done && c.week === n, past = c && (c.done ? !!c.hist[n] : n < c.week && !!c.hist[n]);
     const st = past ? weekStat(c, n) : null, refl = c && S.pn[cwKey(c, n)] && S.pn[cwKey(c, n)].t, cnt = cdCount(n);
     return `<details class="wk card${cur ? ' now' : ''}"><summary><span class="wn">${n}주</span><span class="wt"><b>${esc(w.t)}</b><small>${esc(w.limb)}</small></span><span class="tag ck${cnt ? '' : ' none'}" data-cdsum="${n}">✓ ${cnt}/7</span>${cur ? '<span class="tag lime">진행 중</span>' : past ? `<span class="tag">${st.n}번${st.n ? ' · ' + fdur(st.sec) : ''}</span>` : ''}</summary>
-      <div class="wb">${checkRow(c, n)}${weekBody(w)}
+      <div class="wb">${checkRow(c, n)}${weekBody(n)}
         ${refl ? `<div class="refl"><b>내 돌아보기</b><p>${esc(refl)}</p></div>` : ''}
         ${!cur ? `<div class="row"><button class="btn sm" data-act="cjump" data-v="${n}">${c && !c.done ? `${n}주차로 옮기기` : `${n}주차부터 시작`}</button></div>` : ''}</div></details>`;
   }
@@ -551,15 +555,16 @@
     const n = c.week, w = CWK(n), ph = PH(n), nph = n === ph.to && n < N ? PH(n + 1) : null, st = weekStat(c, n), key = cwKey(c, n);
     return `<div class="card cnow">
         <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(weekStart(c, n))}부터</span></div>
-        <div class="cstartd"><label for="cs-1" class="small mute">1주차 시작일</label><input type="date" id="cs-1" data-cstartd="1" value="${anchorD(c)}"></div>
         <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
         <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-        <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
-        ${w.opt ? `<div class="plist opt"><span class="small mute">필요할 때</span>${w.opt.map(([g, m, note]) => planBtn(g, m, note, st.types.has(g))).join('')}</div>` : ''}
-        ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 다음 연습을 바로 준비할 수 있어요.</p>' : ''}
+        <p class="gohint"><b>누르면 바로 시작해요</b>${vkeys.size || SP ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기</span></label>` : ''}</p>
+        <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(n, g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
+        ${w.opt ? `<div class="plist opt"><span class="small mute">필요할 때</span>${w.opt.map(([g, m, note]) => planBtn(n, g, m, note, st.types.has(g))).join('')}</div>` : ''}
+        ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 다음 연습을 바로 시작할 수 있어요.</p>' : ''}
         ${lifeP(w)}
-        ${w.long ? `<div class="plist opt long"><span class="small mute"><b>${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">하나를 마치고 저장하면 다음 순서를 바로 준비할 수 있어요.</span></div>` : ''}
+        ${w.long ? `<div class="plist opt long"><span class="small mute"><b>${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(n, g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">하나를 마치고 저장하면 다음 순서를 바로 시작할 수 있어요.</span></div>` : ''}
         ${checkRow(c, n)}
+        <div class="cstartd"><label for="cs-1" class="small mute">1주차 시작일</label><input type="date" id="cs-1" data-cstartd="1" value="${anchorD(c)}"></div>
         <p class="cstat">이번 주 명상 <b>${st.n}번</b>${st.n ? ' · ' + fdur(st.sec) : ''} <span class="mute">· 주 5–6일을 권해요</span></p>
         <p class="ctip"><b>이번 주 팁</b> ${esc(w.tip)}</p>
         ${safeP(w)}
@@ -580,39 +585,43 @@
     if (c.done) return '';
     const w = CWK(c.week), st = weekStat(c, c.week);
     return `<div class="card ctoday"><div class="lh"><span class="tag lime">${N}주 과정 ${c.week}주차</span><b>${esc(w.t)}</b><span class="small mute">이번 주 ${st.n}번</span></div>
-      <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
+      <p class="small mute">누르면 바로 시작해요.</p><div class="plist">${w.plan.map(([g, m, note], i) => planBtn(c.week, g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
       ${w.life ? `<p class="small">${esc(w.life)}</p>` : ''}
       <button class="btn ghost sm" data-act="mtab" data-v="course">과정 보기</button></div>`;
   }
   // 저장까지 마친 명상은 새 명상을 고르면 자동으로 정리
+  const tmTidy = () => { if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); } };
   function readyIdle() {
-    if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); }
+    tmTidy();
     if (TM.st === 'idle') return true;
     toast(TM.st === 'done' ? '마친 명상을 저장하거나 닫은 뒤에 바꿀 수 있어요' : '진행 중인 명상을 마친 뒤에 바꿀 수 있어요');
     return false;
   }
+  // 과정의 연습을 누른 자리(과정 화면이나 명상하기)에서 바로 시작. n: 주차
   // q: 이어서 할 순서의 위치. p0, p1… 이번 주 연습(seq인 주), l0, l1… 긴 수련
-  function courseGo(g, m, q) {
+  function courseGo(g, m, q, n) {
     const x = MED.byId(g); if (!x) return;
-    U.mt = 'do'; U.gfam = null;
-    if (!readyIdle()) { render(); return; }
-    U.mty = x.id; TM.type = x.id; TM.dur = (+m || x.mins) * 60; TM.cq = q || null; const cc = course(); TM.cw = cc && !cc.done ? cc.week : null; tmSave(); render();
-    const t = $('.timer'); if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    toast(`${x.name} ${TM.dur / 60}분을 준비했어요`);
+    if (U.mt !== 'do') U.mt = 'course';
+    U.gfam = null;
+    if (!readyIdle()) { render(); window.scrollTo(0, 0); return; }
+    U.mty = x.id; TM.type = x.id; TM.dur = (+m || x.mins) * 60; TM.cq = q || null; TM.cw = CWK(+n) ? +n : null;
+    A.tstart(); const t = $('.timer'); if (t) t.scrollIntoView({ block: 'start' });
   }
   // 연달아 하는 연습: 하나를 저장한 뒤 다음 순서 버튼 [가이드, 분, 위치]
   function courseThen() {
-    const c = course(); if (!c || c.done || !TM.saved || !TM.cq) return null;
-    const w = CWK(c.week), i = +TM.cq.slice(1), L = TM.cq[0] === 'l' ? w.long && w.long.seq : w.seq ? w.plan : null;
+    const w = TM.cw && CWK(TM.cw); if (!w || !TM.saved || !TM.cq) return null;
+    const i = +TM.cq.slice(1), L = TM.cq[0] === 'l' ? w.long && w.long.seq : w.seq ? w.plan : null;
     if (!L || !L[i] || L[i][0] !== TM.type || !L[i + 1]) return null;
     return [L[i + 1][0], L[i + 1][1], TM.cq[0] + (i + 1)];
   }
 
   function vMed() {
+    // 과정을 하고 있으면 과정 화면부터 보여 줌
+    if (!U.mt) { const c = course(); U.mt = c && !c.done ? 'course' : TM.st !== 'idle' ? 'do' : 'learn'; }
     const tabs = [['learn', '이해하기'], ['course', `${NW()}주 과정`], ['do', '명상하기'], ['log', '명상 기록']];
     let body = '';
     if (U.mt === 'learn') body = learnHTML();
-    else if (U.mt === 'course') body = courseHTML();
+    else if (U.mt === 'course') body = TM.st === 'idle' ? courseHTML() : sessHTML() + (TM.st === 'done' ? `<div style="margin-top:22px">${courseHTML()}</div>` : '');
     else if (U.mt === 'do') body = doHTML();
     else {
       const ms = [...S.med].sort(byDateDesc);
@@ -624,7 +633,7 @@
   }
 
   /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
-  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, vm: 'app', vw: 'web', ar: '1', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {} };
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: true, tone: false, vm: 'app', vw: 'web', ar: '1', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {} };
   try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vm', 'vw', 'ar', 'vn', 'vr', 'cw', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
   if (!MED.byId(TM.type)) TM.type = 'breath';
   U.mty = TM.type;
@@ -939,7 +948,8 @@
       <label class="check"><input type="checkbox" data-tf="sb" ${TM.sb ? 'checked' : ''}><span>시작할 때도 한 번 울리기</span></label>
       <p class="hint">${TM.al === 'loop' ? '‘끌 때까지’는 최대 3분 동안 울려요. ' : ''}휴대폰은 화면을 켜 두세요. 종소리가 안 들리면 무음 모드를 꺼 주세요.</p></section>`;
   };
-  function doHTML() {
+  // 타이머 카드와, 시작한 뒤에는 안내 단계나 저장 칸까지
+  function sessHTML() {
     const idle = TM.st === 'idle', busy = TM.st === 'run' || TM.st === 'pause';
     const g = curG(), pc = curPace(g);
     const left = idle ? TM.dur : TM.dur - elapsed();
@@ -968,12 +978,16 @@
         ${opts}
         ${idle || TM.st === 'pause' ? alarmHTML() : ''}
       </div>`;
-    if (!idle) return `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
+    return idle ? timer : `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
+  }
+  function doHTML() {
+    if (TM.st !== 'idle') return sessHTML();
+    const g = curG();
     return `${courseToday()}<p class="disc">가이드 문구는 요가 경전과 명상 연구를 참고해 앱을 위해 새로 쓴 안내예요. 경전이나 논문의 직접 인용이 아니고, 『요가 디피카』의 시간표나 명상법 목록도 아니에요. 각 가이드의 ‘근거 보기’에서 참고 자료를 볼 수 있어요. 처음이라면 ‘이해하기’의 앉는 자리와 안전 안내를 먼저 읽어 보세요.</p>
       ${(fams => { const fi = U.gfam != null && fams[U.gfam] ? U.gfam : Math.max(0, fams.findIndex(f => f[1].includes(g.id)));
         return `<div class="seg gfam" role="group" aria-label="명상 갈래">${fams.map(([k, ids], i) => `<button data-act="gfam" data-v="${i}" aria-pressed="${i === fi}">${esc(k)} <small>${ids.length}</small></button>`).join('')}</div>
       <div class="gpick" role="group" aria-label="${esc(fams[fi][0])} 가이드">${fams[fi][1].map(MED.byId).map(x => `<button data-act="mtype" data-v="${x.id}" aria-pressed="${x.id === g.id}"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><span>${esc(x.pick)}</span></button>`).join('')}</div>`; })([...MED.FAMILIES.map(f => [f[0], f[3]]), ['자유', ['free']]])}
-      ${guideHTML(g, false)}${timer}`;
+      ${guideHTML(g, false)}${sessHTML()}`;
   }
   function afterHTML() {
     const date = TM.date || today(), g = MED.byId(TM.type);
@@ -985,8 +999,8 @@
       <div class="fld"><label for="t-note">한 줄 소감</label><input type="text" id="t-note" data-tf="note" value="${esc(TM.note)}" placeholder="${esc(g ? g.q : '주의가 다른 곳으로 갔을 때, 무엇이 돌아오는 데 도움이 됐나요?')}"></div>
       ${ys.length ? `<div class="fld"><label for="t-pid">이날 요가 수련과 연결 <small>(선택)</small></label><select id="t-pid" data-tf="pid"><option value="">연결하지 않음</option>${ys.map(y => `<option value="${esc(y.id)}" ${TM.pid === y.id ? 'selected' : ''}>${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</option>`).join('')}</select>
       <label class="check"><input type="checkbox" id="t-inc" data-tf="inc" ${TM.inc ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">수련 중에 한 명상이면 체크하세요. 하루 합계에 따로 더하지 않아요.</span></span></label></div>` : ''}
-      <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${TM.saved ? '새 명상 준비' : '저장하지 않고 닫기'}</button>${TM.saved && get('med', TM.saved) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
-      ${(nx => nx ? `<div class="ctoday"><p><b>${NW()}주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}" data-q="${nx[2]}">이어서 준비하기</button></div>` : '')(courseThen())}
+      <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${!TM.saved ? '저장하지 않고 닫기' : U.mt === 'course' ? '과정으로 돌아가기' : '새 명상 준비'}</button>${TM.saved && get('med', TM.saved) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
+      ${(nx => nx ? `<div class="ctoday"><p><b>${NW()}주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}" data-q="${nx[2]}">이어서 시작</button></div>` : '')(courseThen())}
     </div>`;
   }
 
@@ -1437,7 +1451,7 @@
     $('#nav').innerHTML = navHTML(); $('#bnav').innerHTML = navHTML();
     syncLabel();
     if (U.hl) { const el = document.getElementById('r-' + U.hl) || document.getElementById('n-' + U.hl); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '2px solid var(--lime2)'; setTimeout(() => { el.style.outline = ''; }, 1800); } U.hl = null; }
-    if (U.v === 'meditation' && U.mt === 'do') runTick();
+    if (U.v === 'meditation' && (U.mt === 'do' || U.mt === 'course')) runTick();
   }
   function route() {
     const h = location.hash.replace('#', '');
@@ -1556,12 +1570,12 @@
     shelfnew: (d, i) => { const ctx = L[i].d; const b = readBook(layerEl(i)); if (!b) { toast('책 제목을 적어 주세요'); return; } put('books', b); closeL(); openNote(b.id, { practice: ctx.practice, ctx: ctx.ctx }); },
     learnlink: () => openL('shelfpick', { msg: '요가의 여덟 단계에 대해 더 적고 싶은 판본을 내 서가에서 고르세요.', ctx: '명상 ‘이해하기’에서 연결했어요. 프라티아하라·다라나·디야나·사마디에 대해 책에서 읽은 내용을 적어 보세요. 판본의 쪽수는 직접 확인한 것만 적어 주세요.', prefill: { title: '요가 디피카', author: 'B.K.S. 아헹가' } }),
     /* 명상 */
-    mtab: d => { U.mt = d.v; if (U.v !== 'meditation') go('meditation'); else render(); },
+    mtab: d => { U.mt = d.v; if (d.v === 'course') tmTidy(); if (U.v !== 'meditation') go('meditation'); else render(); },
     mtype: d => { if (TM.st !== 'idle') return; const g = MED.byId(d.v); if (!g) return; U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; TM.cq = null; TM.cw = null; tmSave(); render(); },
     gfam: d => { if (TM.st !== 'idle') return; U.gfam = +d.v; render(); },
     gopick: d => { const g = MED.byId(d.v); if (!g) return; U.mt = 'do'; U.gfam = null; if (readyIdle()) { U.mty = g.id; TM.type = g.id; TM.dur = g.mins * 60; TM.cq = null; TM.cw = null; tmSave(); } render(); window.scrollTo(0, 0); },
-    coursego: d => courseGo(d.g, d.m, d.q),
-    cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m, d.q); },
+    coursego: d => courseGo(d.g, d.m, d.q, d.w),
+    cthen: d => { hush(); Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null }); tmSave(); courseGo(d.g, d.m, d.q, TM.cw); },
     cstart: d => {
       const el = d && d.pick ? $('#cstart-d') : null, v = el && isDate(el.value) ? el.value : today();
       const go = () => {
