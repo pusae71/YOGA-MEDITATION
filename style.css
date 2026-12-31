@@ -308,10 +308,12 @@ input[type=email], input[type=text], input[type=number], input[type=date], input
 }
 textarea { min-height: 110px; line-height: 1.6; resize: vertical }
 input::placeholder, textarea::placeholder { color: rgba(42, 39, 51, .34) }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px }
+/* 날짜 칸과 요일이 들어갈 너비가 안 되면(휴대폰) 한 줄에 하나씩 */
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px }
+.cols > * { min-width: 0 }
 .dateline { display: flex; align-items: center; gap: 10px }
-.dateline input { flex: 1 }
-.dateline .wd { min-width: 62px; padding: 10px 12px; border-radius: 10px; background: var(--lime); font-weight: 600; text-align: center }
+.dateline input { flex: 1; min-width: 0 }
+.dateline .wd { flex: none; white-space: nowrap; min-width: 62px; padding: 10px 12px; border-radius: 10px; background: var(--lime); font-weight: 600; text-align: center }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5; cursor: pointer }
 .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ink); flex: none }
 .hint { font-size: 13.5px; color: var(--mute); line-height: 1.55 }
@@ -651,3 +653,6 @@ details.why .src1 { margin-bottom: 4px }
 .vopts { display: grid; gap: 10px; padding: 10px 0 2px; justify-items: center }
 .vopts .fld { width: 100% }
 .vopts select { max-width: 100% }
+.vbtns { justify-content: center }
+.vnow { display: grid; gap: 6px; justify-items: center; margin-top: 12px }
+.vnow p:empty { display: none }

@@ -10,7 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VOICE, SPEED, STEPS, GAP = 'M5', 0.9, 14, 0.75   # 목소리, 빠르기, 다듬는 횟수, 문장 사이 쉼(초)
+VOICE, SPEED, STEPS, GAP = 'F5', 0.8, 14, 0.9   # 목소리, 빠르기, 다듬는 횟수, 문장 사이 쉼(초)
 OUT = ROOT / 'voice' / VOICE.lower()
 tts = style = None
 
@@ -41,7 +41,7 @@ def make(item):
     x = np.concatenate(parts)
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         sf.write(f.name, x, sr)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f.name, '-af', 'loudnorm=I=-18:TP=-2:LRA=9', '-ac', '1', '-ar', '32000',
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f.name, '-af', 'highpass=f=70,equalizer=f=220:t=q:w=1:g=2,loudnorm=I=-16:TP=-1.5:LRA=9', '-ac', '1', '-ar', '32000',
                         '-b:a', '48k', '-map_metadata', '-1', str(OUT / f'{key}.mp3')], check=True)
     return key
 

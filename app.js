@@ -624,8 +624,8 @@
   }
 
   /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
-  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, vs: 'app', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {} };
-  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vs', 'vn', 'vr', 'cw', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: false, tone: false, vm: 'app', vw: 'web', ar: '1', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {} };
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vm', 'vw', 'ar', 'vn', 'vr', 'cw', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
   if (!MED.byId(TM.type)) TM.type = 'breath';
   U.mty = TM.type;
   const tmSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TM)); } catch (e) { /* 저장 불가 */ } };
@@ -636,7 +636,23 @@
   const noMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 아이폰 무음 모드에서도 명상 소리가 나도록(사파리 16.4+): 재생용 오디오로 알림
   function playback() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 지원 안 함 */ } }
-  function audio() { playback(); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) { actx = null; } }
+  /* 아이폰은 앱을 내렸다 다시 열면 소리 장치(actx)가 멈춘 채 남는 일이 있음.
+     새로 만든 장치는 손으로 누른 순간에만 켜지므로, 누른 때에만 새것으로 바꾸고 예약해 둔 종도 다시 예약함 */
+  let astale = false;
+  function audio() {
+    playback();
+    const ua = navigator.userActivation, tap = !ua || ua.isActive;
+    try {
+      if (actx && tap && (astale || !/^(running|suspended)$/.test(actx.state))) { const old = actx; actx = null; AL = null; try { old.close(); } catch (e) { /* 이미 닫힘 */ } }
+      const made = !actx;
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (tap) astale = false;
+      const p = actx.resume && actx.resume(); if (p && p.catch) p.catch(() => { /* 다음에 누를 때 다시 */ });
+      if (made && TM.st === 'run') arm();
+    } catch (e) { actx = null; }
+    vunlock();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) astale = true; else if (actx && TM.st === 'run') try { const p = actx.resume(); if (p && p.catch) p.catch(() => { /* 누르면 다시 켜짐 */ }); } catch (e) { /* 지원 안 함 */ } });
   function note(freq, peak, len) {
     try {
       if (!actx) return;
@@ -682,7 +698,7 @@
     try {
       if (!newAL()) return;
       const now = elapsed();
-      if (first && TM.sb) strike(0);
+      if (first && TM.sb) { strike(0); if (TM.voice && appV()) AL.hits[0].out.gain.setTargetAtTime(0.18, actx.currentTime + 1.8, 0.6); } // 첫 안내가 묻히지 않게 종소리를 줄임
       const iv = +TM.iv * 60;
       if (iv) for (let m = iv; m < TM.dur - 15; m += iv) if (m > now) strike(m - now);
       for (let k = 0; k < rings(); k++) strike(TM.dur - now + k * GAP);
@@ -698,56 +714,103 @@
     } catch (e) { /* 소리 없이 진행 */ }
   }
   // 새로 고침 뒤에는 화면을 한 번 눌러야 소리를 낼 수 있음
-  document.addEventListener('pointerup', () => { if (TM.st === 'run' && !AL) { audio(); arm(); vunlock(); } });
-  /* 앱 목소리: 미리 만들어 앱에 넣은 음성 파일(tools/voice). 아이폰의 읽어 주기는 무음 모드에서 꺼지지만 음악처럼 재생하는 파일은 들림.
-     아이폰은 손으로 눌러 재생한 <audio>만 나중에 스스로 재생할 수 있어서, 하나만 만들어 계속 씀.
-     파일은 미리 받아 두었다가(blob) 재생해서 명상 중에 인터넷이 끊겨도 이어짐 */
-  const VC = window.VOICE || { dir: '', keys: [] }, vkeys = new Set(VC.keys), vblob = {};
-  const appV = () => vkeys.size > 0 && TM.vs !== 'phone';
+  document.addEventListener('pointerup', () => { if (TM.st === 'run' && !AL) { audio(); arm(); } });
+  /* 앱 목소리: 미리 만들어 앱에 넣은 음성 파일(tools/voice). 아이폰의 읽어 주기는 무음 모드에서 꺼져서 따로 만들었음.
+     재생 방식은 두 가지: 'web'은 종소리와 같은 소리 장치(Web Audio)로, 'file'은 음악처럼 <audio>로 재생함.
+     한쪽이 막히면 다른 쪽으로, 둘 다 막히면 폰 목소리로 넘어감. 소리는 났다고 하는데 안 들리는 일은 앱이 알 수 없어서 ‘안 들려요’ 버튼으로 바꾸게 함 */
+  const VC = window.VOICE || { dir: '', keys: [] }, vkeys = new Set(VC.keys), vraw = {};
+  const appV = () => vkeys.size > 0 && TM.vm !== 'phone';
   const canSpeak = () => appV() || voiceOK();
-  const SIL = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA';
-  let VO = null, vq = [], vt = 0, vplaying = false, vopen = false, vcheck = false;
-  const vstat = m => { const el = $('#vstat'); if (el && vcheck) el.textContent = m; };
-  function vel() {
-    if (VO) return VO;
-    VO = new Audio(); VO.preload = 'auto'; VO.setAttribute('playsinline', '');
-    VO.addEventListener('playing', () => { if (vplaying) vstat('읽는 중이에요'); });
-    VO.addEventListener('ended', () => { if (vplaying) { clearTimeout(vt); vt = setTimeout(vnext, vq.length ? 700 : 0); } });
-    return VO;
+  const wait = (ms, x) => new Promise((ok, no) => setTimeout(() => x ? no(new Error(x)) : ok(), ms));
+  let VO = null, vq = [], vt = 0, vdog = 0, vid = 0, vsrc = null, vplaying = false, vopen = false, vcheck = false;
+  const vstat = m => { const el = $('#vstat'); if (el) el.textContent = m; };
+  const vurl = t => VC.dir + MED.sayKey(t) + '.mp3';
+  // 명상 중에 인터넷이 끊겨도 이어지게 미리 받아 둠
+  const vget = t => { const k = MED.sayKey(t); return vraw[k] = vraw[k] || fetch(vurl(t)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('파일 ' + r.status))).catch(e => { delete vraw[k]; throw e; }); };
+  const vprep = () => { if (!TM.voice || !appV()) return; const g = curG(); [MED.SAY.rate, TM.cw ? MED.weekIntro(TM.cw) : '', ...g.steps.map(s => s[1]), TM.cw ? MED.weekAsk(TM.cw) : ''].forEach(t => { if (t && vkeys.has(MED.sayKey(t))) vget(t).catch(() => { /* 재생할 때 다시 받음 */ }); }); };
+  /* 아이폰은 손으로 눌러 재생한 <audio>만 나중에 스스로 재생할 수 있어서, 누른 순간 소리 없는 파일을 한 번 틀어 둠 */
+  function vunlock() {
+    if (vopen || vplaying || !TM.voice || !appV()) return;
+    try {
+      if (!VO) { VO = new Audio(); VO.preload = 'auto'; VO.setAttribute('playsinline', ''); }
+      VO.src = 'data:audio/wav;base64,' + btoa('RIFF\xf4\x07\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\xd0\x07\0\0' + '\x80'.repeat(2000));
+      const p = VO.play(); if (p) p.then(() => { vopen = true; }).catch(() => { /* 다음에 누를 때 다시 */ });
+    } catch (e) { /* 지원 안 함 */ }
   }
-  // 새로 고침 뒤 이어서 할 때: 화면을 누른 순간 소리 없는 파일로 재생 허락을 받아 둠
-  function vunlock() { if (vopen || !TM.voice || !appV()) return; try { const p = (vel().src = SIL, VO.play()); if (p) p.then(() => { vopen = true; }).catch(() => { /* 다음에 누를 때 다시 */ }); } catch (e) { /* 지원 안 함 */ } }
-  function vload(ts) {
-    ts.forEach(t => {
-      const k = MED.sayKey(t); if (!vkeys.has(k) || vblob[k]) return;
-      vblob[k] = 'load';
-      fetch(VC.dir + k + '.mp3').then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { vblob[k] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); }).catch(() => { delete vblob[k]; });
-    });
+  // 높낮이는 그대로 두고 빠르기만 바꿈(r이 1보다 작으면 느리게): 짧은 조각을 가장 잘 맞는 자리에 겹쳐 이음
+  function tempo(b, r) {
+    if (Math.abs(r - 1) < 0.01) return b;
+    const x = b.getChannelData(0), sr = b.sampleRate, H = Math.round(sr * .02), N = H * 2, R = Math.round(sr * .008), n = Math.floor((x.length - N - R) / (H * r));
+    if (n < 2) return b;
+    const y = new Float32Array(n * H + N), w = Float32Array.from({ length: N }, (_, j) => .5 - .5 * Math.cos(2 * Math.PI * j / N));
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const c = Math.round(i * H * r);
+      if (i) {
+        let best = -Infinity, at = c;
+        for (let q = Math.max(0, c - R); q <= c + R; q += 4) {
+          let d = 0, e = 1e-6;
+          for (let j = 0; j < N && p + H + j < x.length; j += 8) { d += x[q + j] * x[p + H + j]; e += x[q + j] * x[q + j]; }
+          d /= Math.sqrt(e); if (d > best) { best = d; at = q; }
+        }
+        p = at;
+      }
+      for (let j = 0; j < N; j++) y[i * H + j] += x[p + j] * w[j];
+    }
+    const o = actx.createBuffer(1, y.length, sr); o.getChannelData(0).set(y); return o;
   }
-  const vprep = () => { if (!TM.voice || !appV()) return; const g = curG(); vload([MED.SAY.rate, TM.cw ? MED.weekIntro(TM.cw) : '', ...g.steps.map(s => s[1]), TM.cw ? MED.weekAsk(TM.cw) : ''].filter(Boolean)); };
+  const vend = id => { if (id !== vid || !vplaying) return; clearTimeout(vdog); vt = setTimeout(vnext, vq.length ? 900 : 0); };
+  async function vweb(t, id, again) {
+    try {
+      const raw = await Promise.race([vget(t), wait(6000, '파일을 받지 못함')]); if (id !== vid) return;
+      if (!actx) throw new Error('소리 장치 없음');
+      let b = await new Promise((ok, no) => actx.decodeAudioData(raw.slice(0), ok, no)); if (id !== vid) return;
+      b = tempo(b, +TM.ar || 1);
+      if (actx.state !== 'running') { await Promise.race([Promise.resolve(actx.resume()).catch(() => {}), wait(700)]); if (id !== vid) return; }
+      if (actx.state !== 'running') throw new Error(actx.state);
+      const s = actx.createBufferSource(), c0 = actx.currentTime; s.buffer = b; s.connect(actx.destination); s.onended = () => vend(id); s.start(); vsrc = s;
+      vstat('읽는 중이에요 (방식 1)');
+      vdog = setTimeout(() => { if (actx.currentTime - c0 < .3) vfall(t, id, again, '소리 장치가 멈춤'); }, 1500);
+    } catch (e) { vfall(t, id, again, e && (e.message || e.name)); }
+  }
+  function vfile(t, id, again) {
+    try {
+      const v = VO = VO || new Audio(); let on = false;
+      v.onplaying = () => { if (id === vid) { on = true; vopen = true; vstat('읽는 중이에요 (방식 2)'); } };
+      v.onended = () => vend(id);
+      v.src = vurl(t); v.defaultPlaybackRate = v.playbackRate = +TM.ar || 1; v.preservesPitch = true;
+      const p = v.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') vfall(t, id, again, e && e.name); });
+      vdog = setTimeout(() => { if (!on) vfall(t, id, again, '재생이 시작되지 않음'); }, 5000);
+    } catch (e) { vfall(t, id, again, e && e.name); }
+  }
+  function vfall(t, id, again, why) {
+    if (id !== vid || !vplaying) return;
+    vcut(); const nid = vid;
+    if (!again) { (TM.vw === 'file' ? vweb : vfile)(t, nid, true); return; }
+    const rest = [t, ...vq].join(' '); vq = []; vplaying = false;
+    if (why === 'NotAllowedError') { vstat('화면을 한 번 누르면 다음 안내부터 들려요'); return; }
+    vstat(`소리를 내지 못했어요 (${why || '오류'})`); sayPhone(rest, vcheck);
+  }
+  // 지금 나는 소리만 끊음
+  function vcut() { vid++; clearTimeout(vt); clearTimeout(vdog); if (vsrc) { vsrc.onended = null; try { vsrc.stop(); } catch (e) { /* 이미 끝남 */ } vsrc = null; } if (VO && vplaying) VO.pause(); }
   function vnext() {
-    clearTimeout(vt);
-    const t = vq.shift(); if (!t) { vplaying = false; vstat('다 읽었어요'); return; }
-    const k = MED.sayKey(t), v = vel(); vplaying = true;
-    v.src = /^blob:/.test(vblob[k] || '') ? vblob[k] : VC.dir + k + '.mp3';
-    v.defaultPlaybackRate = v.playbackRate = { '0.75': .88, '0.95': 1.12 }[TM.vr] || 1; v.preservesPitch = true;
-    const p = v.play();
-    if (p) p.then(() => { vopen = true; }).catch(e => {
-      if (e && e.name === 'AbortError') return; // 다른 문장으로 바뀜
-      vplaying = false; vq = []; vstat('소리를 재생하지 못했어요 (' + (e && e.name || '오류') + ')');
-      if (!e || e.name !== 'NotAllowedError') sayPhone(t, vcheck);
-    });
+    clearTimeout(vt); clearTimeout(vdog);
+    const t = vq.shift(); if (!t) { vplaying = false; vstat(vcheck ? '다 읽었어요. 안 들렸다면 ‘안 들려요’를 눌러 주세요.' : ''); return; }
+    vplaying = true; (TM.vw === 'file' ? vfile : vweb)(t, ++vid);
   }
   // 안내를 모두 멈춤
-  function shush() { vq = []; clearTimeout(vt); if (vplaying && VO) { vplaying = false; VO.pause(); } if (SP) try { SP.cancel(); } catch (e) { /* 없음 */ } }
-  /* x: 문장 하나 또는 차례로 읽을 문장들. check: ‘들어 보기’ 아래에 상태를 보여 줌. wait: 읽는 중이면 끊지 않고 뒤에 이어 읽음 */
-  function say(x, check, wait) {
+  let spcut = 0;
+  const spstop = () => { if (SP && (SP.speaking || SP.pending)) try { SP.cancel(); spcut = Date.now(); } catch (e) { /* 없음 */ } };
+  function shush() { vq = []; vcut(); vplaying = false; spstop(); }
+  /* x: 문장 하나 또는 차례로 읽을 문장들. check: ‘들어 보기’로 들어 보는 중. queue: 읽는 중이면 끊지 않고 뒤에 이어 읽음. delay: 이만큼(ms) 기다렸다 읽음 */
+  function say(x, check, queue, delay) {
     if (!TM.voice || !canSpeak()) return;
     const ts = [].concat(x).filter(Boolean); if (!ts.length) return;
     if (!appV() || !ts.every(t => vkeys.has(MED.sayKey(t)))) { sayPhone(ts.join(' '), check); return; }
     playback(); vcheck = !!check;
-    if (wait && vplaying) { vq.push(...ts); return; }
-    vq = ts; vnext();
+    if (queue && vplaying) { vq.push(...ts); return; }
+    vcut(); vq = ts; vplaying = true;
+    if (delay) { vstat('종소리 뒤에 안내가 나와요'); vt = setTimeout(vnext, delay); } else vnext();
   }
   /* 폰 목소리: 기기의 한국어 음성이 있을 때만 */
   const SP = 'speechSynthesis' in window ? window.speechSynthesis : null;
@@ -762,8 +825,11 @@
       koVoice = TM.vn === '-' ? null : koVoices.find(v => v.name === TM.vn) || koVoices[0] || null;
     } catch (e) { koVoice = null; koVoices = []; }
   }
-  if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = !!koVoice; pickVoice(); if (had !== !!koVoice && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
-  const voiceOK = () => !!SP && (!voicesSeen || !!koVoice);
+  if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = koVoices.length; pickVoice(); if (had !== koVoices.length && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
+  // ‘기기 기본 한국어’를 고르면 koVoice는 비어 있으므로 한국어 음성이 있는지는 목록으로 판단함
+  const voiceOK = () => !!SP && (!voicesSeen || koVoices.length > 0);
+  // 앱 목소리로 돌아갈 수 있게, 폰 목소리가 안 되는 기기에서도 설정은 늘 보여 줌
+  const anyVoice = () => vkeys.size > 0 || voiceOK();
   /* 아이폰 사파리: cancel 직후 바로 speak 하면 소리가 사라지는 일이 있어, 말하는 중일 때만 멈추고 잠깐 뒤에 말함.
      말 객체는 끝날 때까지 붙잡아 둠(중간에 사라지면 소리가 끊김). check=true면 소리가 시작되지 않을 때 알려 줌 */
   let curU = null;
@@ -780,21 +846,22 @@
       u.onerror = e => { const m = '음성을 낼 수 없어요 (' + (e && e.error || '오류') + ')'; st(m); if (check && e && e.error !== 'interrupted' && e.error !== 'canceled') toast(m); };
       curU = u;
       const go = () => { try { if (SP.paused) SP.resume(); SP.speak(u); } catch (e) { /* 음성 없이 진행 */ } };
-      if (SP.speaking || SP.pending) { SP.cancel(); setTimeout(go, 150); } else go();
+      spstop(); if (Date.now() - spcut < 300) setTimeout(() => { if (curU === u) go(); }, 300); else go();
       if (check) setTimeout(() => { if (!started && curU === u) { st('2초가 지나도 시작하지 않았어요. 다른 목소리나 ‘기기 기본 한국어’를 골라 보세요.'); toast('소리가 안 나면 다른 목소리를 골라 보세요'); } }, 2500);
     } catch (e) { /* 음성 없이 진행 */ }
   }
   const VRATE = [['0.75', '아주 천천히'], ['0.85', '천천히'], ['0.95', '보통']];
   const vlabel = v => v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (HQ.test(v.name) ? ' · 고품질' : '');
+  const ARATE = [['0.88', '더 천천히'], ['1', '천천히'], ['1.12', '보통']];
   function voiceOpts() {
-    const app = appV();
+    const app = appV(), seg = (act, now, os, l) => `<div class="fld"><span class="lb">${l}</span><div class="seg" role="group" aria-label="${l}">${os.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${now === v}">${t}</button>`).join('')}</div></div>`;
     return `<div class="vopts">
-      ${vkeys.size && SP ? `<div class="fld"><span class="lb">목소리</span><div class="seg" role="group" aria-label="목소리">${[['app', '앱 목소리'], ['phone', '폰 목소리']].map(([v, t]) => `<button data-act="tvs" data-v="${v}" aria-pressed="${app === (v === 'app')}">${t}</button>`).join('')}</div></div>` : ''}
+      ${vkeys.size && SP ? seg('tvs', app ? 'app' : 'phone', [['app', '앱 목소리'], ['phone', '폰 목소리']], '목소리') : ''}
       ${!app && koVoices.length ? `<div class="fld"><label for="t-vn">폰에 있는 목소리</label><select id="t-vn" data-tf="vn"><option value="-" ${TM.vn === '-' ? 'selected' : ''}>기기 기본 한국어</option>${koVoices.map(v => `<option value="${esc(v.name)}" ${TM.vn !== '-' && koVoice && koVoice.name === v.name ? 'selected' : ''}>${esc(vlabel(v))}</option>`).join('')}</select></div>` : ''}
-      <div class="fld"><span class="lb">말하는 속도</span><div class="seg" role="group" aria-label="말하는 속도">${VRATE.map(([v, t]) => `<button data-act="tvr" data-v="${v}" aria-pressed="${String(TM.vr) === v}">${t}</button>`).join('')}</div></div>
-      <button class="btn sm" data-act="tvtest">들어 보기</button>
+      ${app ? seg('tva', String(TM.ar), ARATE, '말하는 속도') : seg('tvr', String(TM.vr), VRATE, '말하는 속도')}
+      <div class="row vbtns"><button class="btn sm" data-act="tvtest">들어 보기</button>${app ? '<button class="btn sm" data-act="tvway">안 들려요</button>' : ''}</div>
       <p class="small mute" id="vstat" aria-live="polite"></p>
-      <p class="hint">${app ? 'AI가 만든 차분한 남자 목소리예요. 무음 모드에서도 들려요.' : '폰 목소리는 무음 모드를 꺼야 들려요. 지안이 목록에 없으면 폰이 웹 앱에 내주지 않는 거예요.'}</p>
+      <p class="hint">${app ? 'AI가 만든 차분한 중저음 여자 목소리예요. 소리가 안 들리면 볼륨을 올린 뒤 ‘안 들려요’를 눌러 보세요. 다른 방식으로 틀어요.' : '폰 목소리는 무음 모드를 꺼야 들려요. 지안이 목록에 없으면 폰이 웹 앱에 내주지 않는 거예요.'}</p>
     </div>`;
   }
   // 48주 과정에서 고른 연습이면 그 주의 제목·목표·돌아보기 질문을 함께 읽어 줌
@@ -840,7 +907,7 @@
     wake(TM.st === 'run');
     if (TM.st !== 'run') return;
     tick = setInterval(() => {
-      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const ask = cwk() && MED.weekAsk(TM.cw); if (ask) setTimeout(() => { if (TM.st === 'done') say(ask, false, true); }, 6000); if (U.v === 'meditation') render(); return; }
+      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const ask = cwk() && MED.weekAsk(TM.cw); if (ask) setTimeout(() => { if (TM.st !== 'done') return; if (AL && actx) AL.hits.forEach(h => { try { h.out.gain.setTargetAtTime(0.2, actx.currentTime, 0.4); } catch (e) { /* 끝난 소리 */ } }); say(ask, false, true); }, 6000); if (U.v === 'meditation') render(); return; }
       const d = $('#tdisp'), b = $('#tbar');
       if (d) d.textContent = clock(TM.dur - elapsed());
       if (b) b.style.width = (elapsed() / TM.dur * 100).toFixed(1) + '%';
@@ -881,8 +948,8 @@
       : TM.st === 'pause' ? `<button class="btn pri" data-act="tresume">재개</button><button class="btn" data-act="tstop">종료</button>` : '';
     const opts = TM.st === 'done' ? '' : `<div class="opts">
         ${g.steps.length ? `<label class="check"><input type="checkbox" data-tf="cue" ${TM.cue ? 'checked' : ''}><span>단계가 바뀔 때 작은 종</span></label>` : ''}
-        ${g.steps.length && (SP || vkeys.size) ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && canSpeak() ? 'checked' : ''} ${canSpeak() ? '' : 'disabled'}><span>음성으로 읽어 주기${canSpeak() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
-        ${g.steps.length && TM.voice && canSpeak() && TM.st !== 'run' ? voiceOpts() : ''}
+        ${g.steps.length && (SP || vkeys.size) ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기${anyVoice() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
+        ${g.steps.length && TM.voice && anyVoice() && TM.st !== 'run' ? voiceOpts() : ''}
         ${pc ? `<label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label>` : ''}
       </div>`;
     const cx = TM.st !== 'done' && cwk();
@@ -897,6 +964,7 @@
         <p class="sub">${TM.st === 'run' ? '진행 중이에요. 일찍 끝내도 실제로 한 시간만큼 저장할 수 있어요.' : TM.st === 'pause' ? `일시 정지 · 지금까지 ${fdur(elapsed())}` : TM.st === 'done' ? `마쳤어요 · 실제 진행 ${fdur(elapsed())}` : `${TM.dur / 60}분 · ${esc(g.name)}${g.steps.length ? ` · 안내 ${g.steps.length}단계` : ''}${rings() ? ' · 끝나면 싱잉볼이 울려요' : ''}`}</p>
         ${TM.st === 'done' && ringEnd > Date.now() ? '<button class="btn lime" id="ringoff" data-act="aloff">알람 끄기</button>' : ''}
         ${btns ? `<div class="row tbtns">${btns}</div>` : ''}
+        ${TM.st === 'run' && g.steps.length && TM.voice && canSpeak() ? '<div class="vnow"><button class="btn sm" data-act="tvagain">지금 안내 다시 듣기</button><p class="small mute" id="vstat" aria-live="polite"></p></div>' : ''}
         ${opts}
         ${idle || TM.st === 'pause' ? alarmHTML() : ''}
       </div>`;
@@ -1538,10 +1606,14 @@
       const g = curG();
       Object.assign(TM, { sid: rid('t_'), acc: 0, start: Date.now(), st: 'run', type: g.id, saved: null, date: today(), note: '', pid: '', inc: false, ci: g.steps.length ? 0 : null, focus: g.id === 'move' ? (TM.move ? '동작: ' + pz(TM.move).ko : '') : g.focus });
       lastPh = ''; tmSave(); arm(true); render();
-      say([cwk() ? MED.weekIntro(TM.cw) : '', g.steps.length ? g.steps[0][1] : '']);
+      say([cwk() ? MED.weekIntro(TM.cw) : '', g.steps.length ? g.steps[0][1] : ''], false, false, TM.sb ? 3000 : 0);
     },
     tvr: d => { TM.vr = d.v; tmSave(); $$('[data-act=tvr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say(MED.SAY.rate, true); },
-    tvs: d => { shush(); TM.vs = d.v; tmSave(); audio(); render(); say(MED.SAY.rate, true); },
+    tva: d => { audio(); TM.ar = d.v; tmSave(); $$('[data-act=tva]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say(MED.SAY.rate, true); },
+    // 안 들릴 때: 재생 방식을 바꿔 다시 들려줌
+    tvway: () => { TM.vw = TM.vw === 'file' ? 'web' : 'file'; tmSave(); astale = true; A.tvtest(); },
+    tvagain: () => { audio(); const g = curG(), s = g.steps[Math.max(0, TM.ci || 0)]; if (s) say(s[1]); },
+    tvs: d => { shush(); TM.vm = d.v; tmSave(); audio(); render(); say(MED.SAY.rate, true); },
     tvtest: () => { audio(); const g = curG(); say(g.steps.length ? g.steps[0][1] : MED.SAY.test, true); },
     tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); shush(); render(); },
     tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
