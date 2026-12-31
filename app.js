@@ -707,8 +707,9 @@
   function pickVoice() {
     try {
       const vs = SP.getVoices(); if (vs.length) voicesSeen = true;
-      koVoices = vs.filter(v => /^ko/i.test(v.lang)).sort((x, y) => (HQ.test(y.name) - HQ.test(x.name)) || x.name.localeCompare(y.name));
-      koVoice = koVoices.find(v => v.name === TM.vn) || koVoices[0] || null;
+      const rank = v => (/지안|jian/i.test(v.name) ? 2 : 0) + (HQ.test(v.name) ? 1 : 0);
+      koVoices = vs.filter(v => /^ko/i.test(v.lang.replace('_', '-'))).sort((x, y) => rank(y) - rank(x) || x.name.localeCompare(y.name));
+      koVoice = TM.vn === '-' ? null : koVoices.find(v => v.name === TM.vn) || koVoices[0] || null;
     } catch (e) { koVoice = null; koVoices = []; }
   }
   if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = !!koVoice; pickVoice(); if (had !== !!koVoice && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
@@ -722,23 +723,26 @@
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = +TM.vr || 0.85; u.pitch = 0.95; u.volume = 1;
       let started = false;
-      u.onstart = () => { started = true; };
-      u.onend = () => { if (curU === u) curU = null; };
-      u.onerror = e => { if (check && e && e.error !== 'interrupted' && e.error !== 'canceled') toast('음성을 낼 수 없어요 (' + (e.error || '오류') + ')'); };
+      const st = m => { if (check) { const el = $('#vstat'); if (el) el.textContent = m; } };
+      st(`보냄 · ${koVoice ? koVoice.name : '기기 기본 한국어'} · 이 기기의 한국어 음성 ${koVoices.length}개`);
+      u.onstart = () => { started = true; st(`읽는 중 · ${koVoice ? koVoice.name : '기기 기본 한국어'}`); };
+      u.onend = () => { if (curU === u) curU = null; st(started ? '다 읽었어요. 소리가 안 들렸다면 무음 스위치와 볼륨을 확인해 주세요.' : '끝났다는 신호만 왔어요(소리를 내지 못함). 다른 목소리를 골라 보세요.'); };
+      u.onerror = e => { const m = '음성을 낼 수 없어요 (' + (e && e.error || '오류') + ')'; st(m); if (check && e && e.error !== 'interrupted' && e.error !== 'canceled') toast(m); };
       curU = u;
       const go = () => { try { if (SP.paused) SP.resume(); SP.speak(u); } catch (e) { /* 음성 없이 진행 */ } };
       if (SP.speaking || SP.pending) { SP.cancel(); setTimeout(go, 150); } else go();
-      if (check) setTimeout(() => { if (!started && curU === u) toast('소리가 안 나면 무음 모드를 끄고 볼륨을 올려 주세요'); }, 2500);
+      if (check) setTimeout(() => { if (!started && curU === u) { st('2초가 지나도 시작하지 않았어요. 다른 목소리나 ‘기기 기본 한국어’를 골라 보세요.'); toast('소리가 안 나면 다른 목소리를 골라 보세요'); } }, 2500);
     } catch (e) { /* 음성 없이 진행 */ }
   }
   const VRATE = [['0.75', '아주 천천히'], ['0.85', '천천히'], ['0.95', '보통']];
   const vlabel = v => v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (HQ.test(v.name) ? ' · 고품질' : '');
   function voiceOpts() {
     return `<div class="vopts">
-      ${koVoices.length > 1 ? `<div class="fld"><label for="t-vn">목소리</label><select id="t-vn" data-tf="vn">${koVoices.map(v => `<option value="${esc(v.name)}" ${koVoice && koVoice.name === v.name ? 'selected' : ''}>${esc(vlabel(v))}</option>`).join('')}</select></div>` : ''}
+      ${koVoices.length ? `<div class="fld"><label for="t-vn">목소리</label><select id="t-vn" data-tf="vn"><option value="-" ${TM.vn === '-' ? 'selected' : ''}>기기 기본 한국어</option>${koVoices.map(v => `<option value="${esc(v.name)}" ${TM.vn !== '-' && koVoice && koVoice.name === v.name ? 'selected' : ''}>${esc(vlabel(v))}</option>`).join('')}</select></div>` : ''}
       <div class="fld"><span class="lb">말하는 속도</span><div class="seg" role="group" aria-label="말하는 속도">${VRATE.map(([v, t]) => `<button data-act="tvr" data-v="${v}" aria-pressed="${String(TM.vr) === v}">${t}</button>`).join('')}</div></div>
       <button class="btn sm" data-act="tvtest">들어 보기</button>
-      <p class="hint">목소리는 이 기기에 들어 있는 한국어 음성을 써요. 아이폰이라면 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 더 자연스러운 음성(향상된 음성)을 내려받은 뒤 앱을 다시 열면 여기 목록에 나와요.</p>
+      <p class="small mute" id="vstat" aria-live="polite"></p>
+      <p class="hint">목소리는 이 기기에 들어 있는 한국어 음성을 써요. 지안이 있으면 지안을 먼저 골라 둬요. 목록에 없으면 아이폰 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 지안을 내려받고 앱을 완전히 닫았다 다시 열어 주세요. Siri 목소리는 웹 앱에서 쓸 수 없어요.</p>
     </div>`;
   }
   const cueHTML = (g, k) => k < 0 ? '' : `<em>${k + 1} / ${g.steps.length}단계</em>${esc(g.steps[k][1])}`;
@@ -1567,7 +1571,7 @@
     if (t.id === 'aq') { U.aq = t.value; $('#agrid').innerHTML = gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq); $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a'); return; }
     if (t.id === 'bq') { U.bq = t.value; const pos = t.selectionStart; render(); const n = $('#bq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) { /* 무시 */ } return; }
     if (t.dataset.pn) { setPN(t.dataset.pn, t.value); return; }
-    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) { audio(); say('음성 안내를 켰어요.', true); } if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.'); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
+    if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) { audio(); say('음성 안내를 켰어요.', true); } if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.', true); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }
     if (i < 0 || !L[i]) return;
     if (t.dataset.pq) { L[i].d.pk.q = t.value; const el = layerEl(i); $('.pgrid', el).innerHTML = pickerGrid(L[i]); $$('[data-act=ptab]', el).forEach(b => b.setAttribute('aria-pressed', !t.value && b.dataset.v === L[i].d.pk.tab)); return; }
     if (t.dataset.f) L[i].d[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value;
