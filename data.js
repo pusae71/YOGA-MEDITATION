@@ -227,6 +227,7 @@ const POSES = POSE_TABLE.split('\n').map(line => {
   { key: 'ADD-001', n: 201, ord: 1.5, roman: 'Urdhva Hastasana', ko: '우르드바 하스타사나', aliases: ['우르드바하스타사나', '우르드바 하스타아사나', '위로 손 뻗기', '팔 들어 올린 산 자세', 'Urdhva Hasta Tadasana'] },
   { key: 'ADD-004', n: 204, ord: 14.3, roman: 'Prasarita Padottanasana C', ko: '프라사리타 파도타나사나 C', sub: '등 뒤로 깍지', aliases: ['프라사리타 파도타나사나 씨', '등 뒤로 깍지', '넓은 다리 전굴'] },
   { key: 'ADD-005', n: 205, ord: 14.6, roman: 'Prasarita Padottanasana D', ko: '프라사리타 파도타나사나 D', sub: '엄지발가락 잡기', aliases: ['프라사리타 파도타나사나 디', '엄지발가락 잡기', '넓은 다리 전굴'] },
+  { key: 'ADD-006', n: 206, ord: 42.5, roman: 'Balasana', ko: '발라사나', aliases: ['아기 자세', '아기자세', '아이 자세', '차일드 포즈', "Child's Pose"] },
   // 연속 동작: steps는 [자세, 호흡]. 처음과 끝은 번호 없이, 나머지는 그림의 번호(빈야사 순서)와 같음
   { key: 'ADD-002', n: 202, ord: .1, roman: 'Surya Namaskara A', ko: '수리야 나마스카라 A', aliases: ['태양 경배 A', '수르야 나마스카라 A', '수리야 나마스카라 에이', '아쉬탕가', 'Sun Salutation A'],
     steps: [['사마스티티', ''], ['우르드바 하스타사나', '들숨'], ['웃타나사나', '날숨'], ['아르다 웃타나사나', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨 · 5호흡'], ['아르다 웃타나사나', '들숨'], ['웃타나사나', '날숨'], ['우르드바 하스타사나', '들숨'], ['사마스티티', '날숨']] },
