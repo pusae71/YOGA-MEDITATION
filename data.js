@@ -236,12 +236,15 @@ const POSES = POSE_TABLE.split('\n').map(line => {
 ].forEach(x => POSES.push({ no: String(x.n), kind: '아사나', sub: '', extra: true, ...x }));
 
 /* 자세 그림: asanas/v2/<key>.png (512×512, 글자 없음, 흰 바탕), 이름이 들어간 큰 그림: asanas/v2/card/<key>.png. 키로만 연결해요.
-   폰은 받은 그림을 저장해 두고 쓰므로 그림을 바꿀 때는 폴더를 v3처럼 새로 만들고 여기 POSE_DIR만 고쳐요(예전 폴더의 그림은 sw.js가 폰에서 지움).
+   폰은 받은 그림을 저장해 두고 쓰므로 그림을 바꿀 때는 파일 이름도 새로 지어야 해요. 많이 바꿀 때는 폴더를 v3처럼 새로 만들고 여기 POSE_DIR만 고쳐요(예전 폴더의 그림은 sw.js가 폰에서 지움).
    파일을 못 불러오면 figures.js의 그림이 대신 나와요. */
 const POSE_DIR = 'asanas/v2/';
-const poseImg = p => `${POSE_DIR}${p.key}.png`;
+// 한두 장만 바꿀 때: 새 이름(-2)으로 넣고 여기에 적어요
+const POSE_NEW = { 'LOY-041': 'LOY-041-2', 'LOY-093': 'LOY-093-2', 'LOY-146': 'LOY-146-2', 'LOY-176': 'LOY-176-2' };
+const poseFile = p => `${POSE_NEW[p.key] || p.key}.png`;
+const poseImg = p => POSE_DIR + poseFile(p);
 // 수리야 나마스카라 A·B와 우르드바 하스타사나는 이름이 들어간 그림이 따로 없음
-const poseCard = p => /^LOY-/.test(p.key) || ['ADD-004', 'ADD-005', 'ADD-006'].includes(p.key) ? `${POSE_DIR}card/${p.key}.png` : '';
+const poseCard = p => /^LOY-/.test(p.key) || ['ADD-004', 'ADD-005', 'ADD-006'].includes(p.key) ? `${POSE_DIR}card/${poseFile(p)}` : '';
 
 /* 먼저 검토할 그림: 번호와 확인할 점 */
 const POSE_REVIEW = {
