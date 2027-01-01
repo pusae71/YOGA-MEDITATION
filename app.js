@@ -422,6 +422,8 @@
   const lrow = ([h, t, id], tag) => `<div class="lr"><div class="lh">${tag ? `<span class="tag${tag === '연구' ? ' sky' : ''}">${tag}</span>` : ''}<b>${esc(h)}</b></div><p>${esc(t)}</p>${id ? `<p class="src1">출처 ${refA(id)}</p>` : ''}</div>`;
   const tipList = ts => `<div class="lr"><div class="lh"><span class="tag lime">앱의 제안</span></div><ul class="tips">${ts.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
   const poseChips = keys => `<div class="row">${keys.map(k => { const p = pz(k); return p ? `<button class="chip" data-act="pose" data-key="${esc(p.key)}">${esc(p.ko)} <span class="mute">${plabel(p)}</span></button>` : ''; }).join('')}</div>`;
+  // 프라나야마 좌법 네 그림: 누르면 자세 상세로
+  const seatGrid = () => `<div class="seats">${MED.SEAT.prana.map(([k, src, t]) => { const p = pz(k); return `<button class="seat" data-act="pose" data-key="${k}"><img class="pimg" src="${src}" alt="${esc(p.ko)} 앉은 자세 그림" width="512" height="512" loading="lazy" decoding="async" draggable="false"><b>${esc(p.ko)}</b><span>${esc(t)}</span></button>`; }).join('')}</div>`;
   function learnHTML() {
     const { FAMILIES, SEAT, HOWLONG, SAFE, byId } = MED;
     return `<p class="disc">경전 내용은 공개된 영어 번역을 바탕으로 앱에서 풀어 쓴 한국어 요약이고, 직접 인용이 아니에요. 연구 내용은 논문과 공공기관 자료를 요약한 것이며 의학적 조언이 아니에요.</p>
@@ -438,7 +440,11 @@
       </section>
       <section class="msec"><h2>앉는 자리와 자세</h2>
         <div class="card lbox">${SEAT.text.map(x => lrow(x, '경전')).join('')}${tipList(SEAT.tips)}
-          <div class="lr"><div class="lh"><span class="tag">앉는 자세 그림</span></div>${poseChips(SEAT.poses)}</div></div>
+          <div class="lr"><div class="lh"><span class="tag">누워서 쉴 때</span></div>${poseChips(SEAT.poses)}</div></div>
+        <h3 class="seath">프라나야마할 때 앉는 네 자세</h3>
+        <p class="hint">숨을 다스리는 수련은 등을 곧게 세우고 오래 편히 있을 수 있는 자세로 해요. 그림을 누르면 자세 설명을 볼 수 있어요.</p>
+        ${seatGrid()}
+        <div class="card lbox" style="margin-top:12px">${SEAT.pranaText.map(x => lrow(x, '경전')).join('')}</div>
       </section>
       <section class="msec"><h2>얼마나, 얼마나 자주</h2>
         <div class="card lbox">${lrow(HOWLONG.text, '경전')}${HOWLONG.research.map(x => lrow(x, '연구')).join('')}${tipList(HOWLONG.tips)}</div>
@@ -933,6 +939,7 @@
       <p>${esc(g.intro)}</p>
       ${g.id === 'move' ? `<div class="row">${mv ? `<span class="chip">고른 동작: ${esc(mv.ko)}</span>` : ''}${busy ? '' : `<button class="btn sm" data-act="movepick">${mv ? '동작 바꾸기' : '동작 고르기'}</button>`}</div>` : ''}
       ${g.pose ? poseChips([g.pose]) : ''}
+      ${g.kind === '호흡 조절' && !busy ? `<details class="why"><summary>앉는 자세 보기 · 네 가지</summary>${seatGrid()}</details>` : ''}
       ${pc && !busy ? `<div class="fld"><span class="lb">호흡 속도</span><div class="seg" role="group" aria-label="호흡 속도">${g.paces.map((p, n) => `<button data-act="tpace" data-v="${n}" aria-pressed="${p === pc}">${esc(p.l)}</button>`).join('')}</div><span class="hint">${esc(pc.s)}</span></div>` : ''}
       ${g.steps.length ? (ol => busy ? ol : `<details class="why"><summary>단계 미리 보기 · ${g.steps.length}단계</summary>${ol}</details>`)(`<ol class="steps" id="tsteps">${g.steps.map((s, i) => `<li${i === k ? ' aria-current="step"' : ''}><time>${clock(ts[i])}</time><span>${esc(s[1])}</span></li>`).join('')}</ol>`) : ''}
       ${g.why || g.trad ? `<details class="why"><summary>근거 보기 · 연구와 요가 경전</summary>
@@ -1166,7 +1173,7 @@
         ['Light on Yoga 서론', '명상 개념(여덟 단계) 참고', 'https://www.everand.com/book/569326610/Light-on-Yoga-The-Definitive-Guide-to-Yoga-Practice'],
         ['파탄잘리 『요가 수트라』 해설 (Swami Jnaneshvara)', '3.1–3.2 다라나·디야나 해설의 바탕', 'https://swamij.com/pdf/yogasutrasinterpretive.pdf#page=36']
       ];
-      const use = { ys: '명상 가이드와 48주 과정의 경전 요약 (1.2–1.3, 1.12–1.14, 1.23, 1.27–1.34, 1.39, 2.1, 2.7–2.8, 2.29, 2.33–2.34, 2.43–2.48, 2.50, 2.54, 3.1–3.2)', hyp2: '호흡·응시 가이드의 경전 요약 (2.2, 2.7–2.10, 2.15–2.18, 2.31–2.32, 2.68)', hyp4: '소리 듣기 가이드의 경전 요약 (나다 아누산다나)', gita: '앉는 자리와 48주 과정의 요약 (6.1, 6.11–6.13, 6.16–6.17, 6.19, 6.26)', lutz: '집중·열린 알아차림 구분, 여러 가이드의 근거', goyal: '명상 프로그램 효과의 크기와 근거 수준', lev: '호흡 세기 가이드', zac: '느린 호흡 가이드', bal: '긴 날숨 호흡 가이드', hof: '자애 가이드', kz: '몸 훑기 가이드 (MBSR의 첫 보고)', nccih: '안전 안내', far: '안전 안내 (부작용 빈도)', mind: '호흡 알아차림·움직임 가이드 문구 참고', nhs: '호흡 알아차림 가이드 문구 참고',
+      const use = { ys: '명상 가이드와 48주 과정의 경전 요약 (1.2–1.3, 1.12–1.14, 1.23, 1.27–1.34, 1.39, 2.1, 2.7–2.8, 2.29, 2.33–2.34, 2.43–2.50, 2.54, 3.1–3.2)', vyasa: '프라나야마할 때 앉는 자세 (2.46 주석)', hyp1: '프라나야마할 때 앉는 자세 (네 좌법)', hyp2: '호흡·응시 가이드의 경전 요약 (2.2, 2.7–2.10, 2.15–2.18, 2.31–2.32, 2.68)', hyp4: '소리 듣기 가이드의 경전 요약 (나다 아누산다나)', gita: '앉는 자리와 48주 과정의 요약 (6.1, 6.11–6.13, 6.16–6.17, 6.19, 6.26)', lutz: '집중·열린 알아차림 구분, 여러 가이드의 근거', goyal: '명상 프로그램 효과의 크기와 근거 수준', lev: '호흡 세기 가이드', zac: '느린 호흡 가이드', bal: '긴 날숨 호흡 가이드', hof: '자애 가이드', kz: '몸 훑기 가이드 (MBSR의 첫 보고)', nccih: '안전 안내', far: '안전 안내 (부작용 빈도)', mind: '호흡 알아차림·움직임 가이드 문구 참고', nhs: '호흡 알아차림 가이드 문구 참고',
         sati: '걷기·느낌 보기·이름 붙이기 가이드, 48주 과정 4단계', anapana: '3분 숨 공간 가이드, 48주 과정 21–22주', metta: '48주 과정 34주 (자애)', vism: '자기 연민·연민·함께 기뻐함·평정 가이드, 48주 과정 5단계',
         dahl: '명상의 세 계열 구분, 48주 과정의 순서', kuy: '3분 숨 공간·생각 지켜보기 가이드 (MBCT)', pars: '48주 과정의 속도와 집 연습', lehr: '48주 과정 12주 (공명 호흡)', lieb: '이름 붙이기·RAIN 가이드',
         kill: '생각 지켜보기 가이드', fred: '함께 기뻐함 가이드, 48주 과정 33주', neff: '자기 연민·RAIN 가이드', klim: '연민·주고받기 가이드', weng: '연민 가이드', emm: '함께 기뻐함 가이드 (감사)', desb: '평정 가이드',

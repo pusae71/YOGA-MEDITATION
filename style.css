@@ -670,3 +670,12 @@ details.why .src1 { margin-bottom: 4px }
 .steps1 li { display: flex; gap: 8px; align-items: baseline }
 .steps1 i { font-style: normal; min-width: 20px; text-align: right; color: var(--mute) }
 .steps1 small { color: var(--mute) }
+.seath { margin: 22px 0 4px; font-size: 18px }
+.seath + .hint { margin: 0 0 12px }
+.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
+.seat { display: grid; gap: 4px; align-content: start; text-align: left; padding: 10px 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: inherit; font: inherit; cursor: pointer }
+.seat .pimg { height: auto; aspect-ratio: 1 }
+.seat b { font-size: 15px }
+.seat span { font-size: 13px; line-height: 1.55; color: var(--ink2) }
+@media (max-width: 700px) { .seats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+details.why > .seats { gap: 8px }

@@ -6,6 +6,8 @@ window.MED = (() => {
   const END = -1;
   const R = {
     ys: ['요가 수트라', '파탄잘리 『요가 수트라』, Charles Johnston 영역 (Project Gutenberg)', 'https://www.gutenberg.org/files/2526/2526-h/2526-h.htm', 'text'],
+    vyasa: ['비야사 주석 2.46', '『요가 수트라』 2.46 비야사 주석, Rama Prasada 영역 (Wisdom Library)', 'https://www.wisdomlib.org/hinduism/book/yoga-sutras-with-commentaries/d/doc1216697.html', 'text'],
+    hyp1: ['하타 요가 프라디피카 1장', '스바트마라마 『하타 요가 프라디피카』 1장(아사나), Pancham Sinh 영역 1914', 'https://sacred-texts.com/hin/hyp/hyp03.htm', 'text'],
     hyp2: ['하타 요가 프라디피카 2장', '스바트마라마 『하타 요가 프라디피카』 2장(호흡), Pancham Sinh 영역 1914', 'https://sacred-texts.com/hin/hyp/hyp04.htm', 'text'],
     hyp4: ['하타 요가 프라디피카 4장', '『하타 요가 프라디피카』 4장(삼매, 나다 아누산다나), Pancham Sinh 영역 1914', 'https://sacred-texts.com/hin/hyp/hyp06.htm', 'text'],
     gita: ['바가바드 기타 6장', '『바가바드 기타』 6장, K. T. Telang 영역 (Sacred Books of the East 8권)', 'https://sacred-texts.com/hin/sbe08/index.htm', 'text'],
@@ -550,7 +552,19 @@ window.MED = (() => {
       '눈은 감거나, 1~2m 앞 바닥에 부드럽게 내려 두어요. 손은 무릎이나 허벅지 위에 편하게 두어요.',
       '다리가 저리거나 아프면 언제든 자세를 바꿔도 돼요. 몸 훑기와 긴 날숨 호흡은 누워서 해도 좋아요.'
     ],
-    poses: ['LOY-039', 'LOY-040', 'LOY-045', 'LOY-200']
+    /* 프라나야마할 때 앉는 네 자세: [자세, 그림, 한 줄 안내] */
+    prana: [
+      ['LOY-039', 'asanas/LOY-039.png', '한 발 뒤꿈치를 몸 가까이 두고 다른 발을 그 앞에 포개요.'],
+      ['LOY-040', 'asanas/LOY-040.png', '무릎을 꿇고 두 발 사이에 앉아요. 엉덩이가 뜨면 블록이나 접은 담요를 받쳐요.'],
+      ['LOY-045', 'asanas/LOY-045.png', '두 발을 반대쪽 허벅지 위에 올려요. 무릎이 아프면 싯다사나로 바꿔요.'],
+      ['LOY-044', 'asanas/SEAT-044.png', '두 발바닥을 맞대고 등을 세워요. 허리가 말리면 담요 위에 앉아요.']
+    ],
+    pranaText: [
+      ['요가 수트라 2.46 · 2.49', '자세가 안정되고 편안해진 다음에 프라나야마를 한다고 말해요. 수트라 본문에는 자세 이름이 나오지 않아요.', 'ys'],
+      ['비야사의 주석 2.46', '파드마사나, 비라사나, 바드라사나 등을 예로 들어요. 바드라사나는 두 발바닥을 맞대는 자세라 밧다 코나사나와 비슷해요. 주석의 비라사나는 지금과 모양이 조금 달라요.', 'vyasa'],
+      ['하타 요가 프라디피카 1장', '중요한 네 좌법으로 싯다사나, 파드마사나, 심하사나, 바드라사나를 꼽아요.', 'hyp1']
+    ],
+    poses: ['LOY-200']
   };
   const HOWLONG = {
     text: ['요가 수트라 1.13–1.14', '수련은 오래, 끊김 없이, 정성껏 이어질 때 단단히 자리 잡는다고 말해요.', 'ys'],

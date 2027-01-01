@@ -40,13 +40,13 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 036|Ardha Navasana|아르다 나바사나|아사나|반 보트 자세
 037|Gomukhasana|고무카사나|아사나|소머리 자세
 038|Lolasana|롤라사나|아사나|
-039|Siddhasana|싯다사나|아사나|달인 자세
-040|Virasana|비라사나|아사나|영웅 자세
+039|Siddhasana|싯다사나|아사나|달인 자세,싣다사나,싣다아사나
+040|Virasana|비라사나|아사나|영웅 자세,비라아사나
 041|Supta Virasana|숩타 비라사나|아사나|누운 영웅 자세
 042|Paryankasana|파리앙카사나|아사나|
 043|Bhekasana|베카사나|아사나|개구리 자세
-044|Baddha Konasana|밧다 코나사나|아사나|나비 자세,바운드 앵글
-045|Padmasana|파드마사나|아사나|연꽃 자세,결가부좌
+044|Baddha Konasana|밧다 코나사나|아사나|나비 자세,바운드 앵글,받다 코나사나,받다 코나아사나
+045|Padmasana|파드마사나|아사나|연꽃 자세,결가부좌,파드마아사나
 046|Shanmukhi Mudra|샨무키 무드라|무드라|산무키 무드라,Shanmukhi
 047|Parvatasana|파르바타사나|아사나|산 자세 변형,연꽃 좌법에서 양팔 올리기
 048|Tolasana|톨라사나|아사나|
