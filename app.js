@@ -37,6 +37,8 @@
     book: sv('<path d="M4 5.5c2.5-1 5.5-1 8 .8v13c-2.5-1.8-5.5-1.8-8-.8zM20 5.5c-2.5-1-5.5-1-8 .8v13c2.5-1.8 5.5-1.8 8-.8z"/>'),
     pose: sv('<path d="M12 5c2.6 2.6 3.4 5.4 3.4 7.6 0 2.6-1.4 4.6-3.4 5.9-2-1.3-3.4-3.3-3.4-5.9C8.6 10.4 9.4 7.6 12 5zM15.4 10.2c1.6-1.1 3.5-1.6 5.6-1.6 0 5.4-3.6 9.6-9 9.9M8.6 10.2C7 9.1 5.1 8.6 3 8.6c0 5.4 3.6 9.6 9 9.9"/>'),
     med: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/>'),
+    wind: sv('<path d="M3 9h10.6a2.6 2.6 0 1 0-2.5-3.4M3 13h14.8a2.8 2.8 0 1 1-2.7 3.6M3 17h6.6a2 2 0 1 1-1.9 2.6"/>'),
+    term: sv('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 8.6h6v2.6c0 2.2-1.2 3.6-3.4 4.4"/>'),
     star: sv('<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>'),
     starF: sv('<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>', 1),
     zoom: sv('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/>'),
@@ -142,13 +144,17 @@
   }
 
   /* ---------- 화면 상태 ---------- */
-  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: null, mty: 'breath', gfam: null, hl: null, mvp: 'all', mvc: null };
+  const U = { v: 'home', date: today(), week: mon(today()), cal: false, cm: today().slice(0, 7), atab: null, asort: 'num', aq: '', book: null, bq: '', mt: null, mty: 'breath', gfam: null, hl: null, mvp: 'all', mvc: null, pr: null, pst: 0, pset: false, tq: '', tk: '', tback: null };
   const L = []; // 열린 시트들
   /* QR에 넣을 주소: 웹사이트로 올렸으면 그 주소, 아니면 Claude의 앱 주소 */
   const APPURL = window.CLOUD ? location.origin + location.pathname : 'https://claude.ai/artifact/CuZRAfvcEhUCT3MXEz1jwM';
-  const VIEWS = { home: '', journal: 'journal', books: 'books', asanas: 'asanas', meditation: 'meditation' };
-  const MENU = [['journal', '수련 일지', IC.cal], ['books', '독서 노트', IC.book], ['asanas', '아사나', IC.pose], ['meditation', '명상', IC.med]];
+  const VIEWS = { home: '', journal: 'journal', books: 'books', asanas: 'asanas', pranayama: 'pranayama', meditation: 'meditation', terms: 'terms' };
+  const MENU = [['journal', '수련 일지', IC.cal], ['books', '독서 노트', IC.book], ['asanas', '아사나', IC.pose], ['pranayama', '프라나야마', IC.wind], ['meditation', '명상', IC.med], ['terms', '용어', IC.term]];
+  const PRA = window.PRA, TERMS = window.TERMS;
   const MTYPE = Object.fromEntries([...MED.G.map(g => [g.id, g.name]), ['etc', '기타']]);
+  // 프라나야마 기록도 명상 기록과 같은 자리에 담고, 종류로 구별함
+  const isPr = t => { const g = MED.byId(t); return !!(g && g.pr); };
+  const mw = m => isPr(m.type) ? '프라나야마' : '명상';
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -183,7 +189,7 @@
       <div class="row"><button class="btn sm ghost" data-act="editrec" data-k="yoga" data-id="${esc(r.id)}">고치기</button><button class="btn sm ghost warn" data-act="delrec" data-k="yoga" data-id="${esc(r.id)}">삭제</button></div></div>
       ${(r.poses || []).length ? stripHTML(r.poses) : ''}
       ${r.memo ? `<p class="memo">${esc(r.memo)}</p>` : ''}
-      ${meds.length || notes.length ? `<div class="links">${meds.map(m => `<button class="chip" data-act="editrec" data-k="med" data-id="${esc(m.id)}">명상 ${fdur(m.sec)} · ${MTYPE[m.type] || '명상'}${m.inPractice ? ' · 수련 시간에 포함' : ''}</button>`).join('')}${notes.map(n => { const b = get('books', n.bookId); return `<button class="chip" data-act="book" data-id="${esc(n.bookId)}" data-note="${esc(n.id)}">『${esc(b ? b.title : '책')}』${n.loc ? ' ' + esc(n.loc) : ''} 메모</button>`; }).join('')}</div>` : ''}
+      ${meds.length || notes.length ? `<div class="links">${meds.map(m => `<button class="chip" data-act="editrec" data-k="med" data-id="${esc(m.id)}">${mw(m)} ${fdur(m.sec)} · ${MTYPE[m.type] || '명상'}${m.inPractice ? ' · 수련 시간에 포함' : ''}</button>`).join('')}${notes.map(n => { const b = get('books', n.bookId); return `<button class="chip" data-act="book" data-id="${esc(n.bookId)}" data-note="${esc(n.id)}">『${esc(b ? b.title : '책')}』${n.loc ? ' ' + esc(n.loc) : ''} 메모</button>`; }).join('')}</div>` : ''}
       <div class="row"><button class="btn sm" data-act="linkmed" data-id="${esc(r.id)}">${IC.plus}명상 연결</button><button class="btn sm" data-act="linknote" data-id="${esc(r.id)}">${IC.plus}책 메모 연결</button></div>
     </article>`;
   }
@@ -191,7 +197,7 @@
     const y = m.practiceId && get('yoga', m.practiceId);
     const meta = [`<b>${fdur(m.sec)}</b>`, esc(MTYPE[m.type] || '명상'), m.focus && `집중 대상: ${esc(m.focus)}`].filter(Boolean);
     return `<article class="card rec" id="r-${esc(m.id)}">
-      <div class="rh"><div class="meta"><span class="tag">명상</span>${withDate ? `<b>${sdate(m.date)}</b>` : ''}${meta.join('<span aria-hidden="true">·</span>')}</div>
+      <div class="rh"><div class="meta"><span class="tag${isPr(m.type) ? ' sky' : ''}">${mw(m)}</span>${withDate ? `<b>${sdate(m.date)}</b>` : ''}${meta.join('<span aria-hidden="true">·</span>')}</div>
       <div class="row"><button class="btn sm ghost" data-act="editrec" data-k="med" data-id="${esc(m.id)}">고치기</button><button class="btn sm ghost warn" data-act="delrec" data-k="med" data-id="${esc(m.id)}">삭제</button></div></div>
       ${m.memo ? `<p class="memo">${esc(m.memo)}</p>` : ''}
       ${y ? `<div class="links"><button class="chip" data-act="jump" data-date="${esc(y.date)}" data-id="${esc(y.id)}">${esc(y.title || '요가 수련')}과 연결${m.inPractice ? ' · 수련 시간에 포함' : ' · 따로 더함'}</button></div>` : ''}
@@ -214,7 +220,7 @@
       const names = (r.poses || []).slice(0, 4).map(x => pz(x.k).ko).join(' → ');
       return `<button class="card mini" data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="mt">${sdate(r.date)} · 요가${r.minutes ? ' ' + esc(r.minutes) + '분' : ''}${r.title ? ' · ' + esc(r.title) : ''}</span><span class="mb">${esc(r.memo || names || '수련 기록')}</span></button>`;
     }
-    return `<button class="card mini" data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="mt">${sdate(r.date)} · 명상 ${fdur(r.sec)} · ${MTYPE[r.type] || ''}</span><span class="mb">${esc(r.memo || r.focus || '명상 기록')}</span></button>`;
+    return `<button class="card mini" data-act="jump" data-date="${esc(r.date)}" data-id="${esc(r.id)}"><span class="mt">${sdate(r.date)} · ${mw(r)} ${fdur(r.sec)} · ${MTYPE[r.type] || ''}</span><span class="mb">${esc(r.memo || r.focus || mw(r) + ' 기록')}</span></button>`;
   }
 
   /* ---------- 아사나 카드와 고르기 ---------- */
@@ -324,12 +330,12 @@
     const s = U.week, e = addD(s, 6), t = today();
     const tot = dayTotals(U.date);
     const recs = [...tot.ys.map(r => ['yoga', r]), ...tot.ms.map(r => ['med', r])].sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0));
-    return `<div class="head"><div><h1>수련 일지</h1><p>날짜를 누르면 그날의 요가와 명상 기록이 보여요.</p></div><button class="btn lime" data-act="newrec" data-date="${U.date}">${IC.plus}이날 기록 추가</button></div>
+    return `<div class="head"><div><h1>수련 일지</h1><p>날짜를 누르면 그날의 요가, 프라나야마, 명상 기록이 보여요.</p></div><button class="btn lime" data-act="newrec" data-date="${U.date}">${IC.plus}이날 기록 추가</button></div>
       <div class="weekbar"><div class="row"><button class="btn sm" data-act="wmove" data-d="-7">${IC.left}지난주</button><span class="rng">${md(s)} – ${md(e)}</span><button class="btn sm" data-act="wmove" data-d="7">다음 주${IC.right}</button></div>
       <div class="row">${U.date !== t ? `<button class="btn sm ghost" data-act="day" data-date="${t}">오늘로</button>` : ''}<button class="btn sm${U.cal ? ' lime' : ''}" data-act="caltoggle" aria-expanded="${U.cal}">${IC.cal}월간 달력</button></div></div>
       ${weekHTML(s, U.date, 'day')}
       ${U.cal ? calHTML() : ''}
-      <div class="dayhead"><div><h2>${fdateY(U.date)}</h2><p class="sum">${recs.length ? `하루 합계 <b>${tot.total}분</b>${tot.ys.length ? ` · 요가 ${tot.yMin}분` : ''}${tot.ms.length ? ` · 명상 ${fdur(tot.mSec)}` : ''}${tot.inc ? ` (그중 ${fdur(tot.inc)}은 수련 시간에 포함)` : ''}` : '이날은 아직 기록이 없어요.'}</p></div></div>
+      <div class="dayhead"><div><h2>${fdateY(U.date)}</h2><p class="sum">${recs.length ? `하루 합계 <b>${tot.total}분</b>${tot.ys.length ? ` · 요가 ${tot.yMin}분` : ''}${['프라나야마', '명상'].map(k => { const xs = tot.ms.filter(m => mw(m) === k); return xs.length ? ` · ${k} ${fdur(xs.reduce((a, m) => a + (+m.sec || 0), 0))}` : ''; }).join('')}${tot.inc ? ` (그중 ${fdur(tot.inc)}은 수련 시간에 포함)` : ''}` : '이날은 아직 기록이 없어요.'}</p></div></div>
       <div class="list">${recs.map(([k, r]) => k === 'yoga' ? yCard(r) : mCard(r)).join('') || `<p class="empty">‘이날 기록 추가’를 눌러 요가나 명상을 남겨 보세요. 같은 날 여러 번 저장할 수 있어요.</p>`}</div>`;
   }
   function calHTML() {
@@ -444,7 +450,7 @@
         <h3 class="seath">프라나야마할 때 앉는 네 자세</h3>
         <p class="hint">숨을 다스리는 수련은 등을 곧게 세우고 오래 편히 있을 수 있는 자세로 해요. 그림을 누르면 자세 설명을 볼 수 있어요.</p>
         ${seatGrid()}
-        <div class="card lbox" style="margin-top:12px">${SEAT.pranaText.map(x => lrow(x, '경전')).join('')}</div>
+        <div class="card lbox" style="margin-top:12px">${SEAT.pranaText.map(x => lrow(x, x[3] || '경전')).join('')}</div>
       </section>
       <section class="msec"><h2>얼마나, 얼마나 자주</h2>
         <div class="card lbox">${lrow(HOWLONG.text, '경전')}${HOWLONG.research.map(x => lrow(x, '연구')).join('')}${tipList(HOWLONG.tips)}</div>
@@ -467,7 +473,7 @@
   const nextMark = (c, n) => { for (let k = n + 1; k <= NW(); k++) if (c.hist[k]) return c.hist[k]; return c.done || null; };
   const inWeek = (c, n, r) => afterMark(r, c.hist[n]) && !afterMark(r, nextMark(c, n));
   function weekStat(c, n) {
-    const rs = S.med.filter(r => inWeek(c, n, r));
+    const rs = S.med.filter(r => !isPr(r.type) && inWeek(c, n, r));
     return { n: rs.length, sec: rs.reduce((a, r) => a + (+r.sec || 0), 0), types: new Set(rs.map(r => r.type)) };
   }
   const cwKey = (c, n) => `_cw${c.r || 1}_${n}`;
@@ -596,11 +602,16 @@
       <button class="btn ghost sm" data-act="mtab" data-v="course">과정 보기</button></div>`;
   }
   // 저장까지 마친 명상은 새 명상을 고르면 자동으로 정리
-  const tmTidy = () => { if (TM.st === 'done' && TM.saved && get('med', TM.saved)) { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); } };
+  const tmIdle = () => {
+    Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null });
+    if (isPr(TM.type)) { [TM.type, TM.dur] = TM.mt || ['breath', 600]; U.mty = TM.type; } // 프라나야마를 마치면 명상에서 고르던 것으로 돌려놓음
+    tmSave();
+  };
+  const tmTidy = () => { if (TM.st === 'done' && TM.saved && get('med', TM.saved)) tmIdle(); };
   function readyIdle() {
     tmTidy();
     if (TM.st === 'idle') return true;
-    toast(TM.st === 'done' ? '마친 명상을 저장하거나 닫은 뒤에 바꿀 수 있어요' : '진행 중인 명상을 마친 뒤에 바꿀 수 있어요');
+    toast(TM.st === 'done' ? `마친 ${curG().name} 안내를 저장하거나 닫은 뒤에 할 수 있어요` : `진행 중인 ${curG().name} 안내를 마친 뒤에 할 수 있어요`);
     return false;
   }
   // 과정의 연습을 누른 자리(과정 화면이나 명상하기)에서 바로 시작. n: 주차
@@ -627,10 +638,10 @@
     const tabs = [['learn', '이해하기'], ['course', `${NW()}주 과정`], ['do', '명상하기'], ['log', '명상 기록']];
     let body = '';
     if (U.mt === 'learn') body = learnHTML();
-    else if (U.mt === 'course') body = TM.st === 'idle' ? courseHTML() : sessHTML() + (TM.st === 'done' ? `<div style="margin-top:22px">${courseHTML()}</div>` : '');
+    else if (U.mt === 'course') body = TM.st === 'idle' ? courseHTML() : curG().pr ? elseBusy(false) + courseHTML() : sessHTML() + (TM.st === 'done' ? `<div style="margin-top:22px">${courseHTML()}</div>` : '');
     else if (U.mt === 'do') body = doHTML();
     else {
-      const ms = [...S.med].sort(byDateDesc);
+      const ms = S.med.filter(m => !isPr(m.type)).sort(byDateDesc);
       body = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="small mute">날짜와 요일, 명상 종류, 실제 시간, 집중 대상, 메모를 모아 보여요.</p><button class="btn pri" data-act="newrec" data-kind="med" data-date="${today()}">${IC.plus}직접 기록하기</button></div>
         <div class="list">${ms.map(m => mCard(m, true)).join('') || '<p class="empty">아직 명상 기록이 없어요. 타이머를 쓰지 않은 날에도 ‘직접 기록하기’로 남길 수 있어요.</p>'}</div>`;
     }
@@ -639,15 +650,24 @@
   }
 
   /* 타이머: 시작 시각과 누적 시간으로 계산해 화면이 잠시 멈춰도 실제 진행 시간이 맞음 */
-  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: true, tone: false, vm: 'app', vw: 'web', ar: '1', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {} };
-  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vm', 'vw', 'ar', 'vn', 'vr', 'cw', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
+  let TM = { sid: null, dur: 600, acc: 0, start: 0, st: 'idle', type: 'breath', cq: null, move: null, saved: null, date: null, note: '', focus: '', pid: '', inc: false, ci: null, cue: true, voice: true, tone: false, vm: 'app', vw: 'web', ar: '1', vn: '', vr: '0.85', cw: null, al: '3', iv: '0', sb: true, pv: {}, pm: {}, bv: true, brief: false, pd: 600, mt: null };
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.sid) TM = Object.assign(TM, t); else if (t) ['cue', 'voice', 'tone', 'vm', 'vw', 'ar', 'vn', 'vr', 'cw', 'al', 'iv', 'sb', 'pv', 'dur', 'type', 'cq', 'move', 'pm', 'bv', 'brief', 'mt'].forEach(k => { if (t[k] != null) TM[k] = t[k]; }); } catch (e) { /* 없음 */ }
   if (!MED.byId(TM.type)) TM.type = 'breath';
-  U.mty = TM.type;
+  if (TM.st === 'idle' && isPr(TM.type)) TM.type = 'breath';
+  U.mty = isPr(TM.type) ? (TM.mt || ['breath'])[0] : TM.type;
   const tmSave = () => { try { localStorage.setItem(TKEY, JSON.stringify(TM)); } catch (e) { /* 저장 불가 */ } };
   const elapsed = () => Math.min(TM.dur, TM.acc + (TM.st === 'run' ? (Date.now() - TM.start) / 1000 : 0));
   let tick = 0, actx = null, raf = 0, lastPh = '';
-  const curG = () => MED.byId(TM.st === 'idle' ? U.mty : TM.type) || MED.G[0];
+  const prG = () => { const p = PRA.byNo(U.pr); return p && p.g.length ? MED.byId(p.g[Math.min(p.g.length - 1, U.pst || 0)]) : null; };
+  const curG = () => (TM.st === 'idle' ? (U.v === 'pranayama' && prG()) || MED.byId(U.mty) : MED.byId(TM.type)) || MED.G[0];
   const curPace = g => g.paces ? g.paces[Math.min(g.paces.length - 1, +(TM.pv[g.id] || 0))] : null;
+  /* 프라나야마 안내는 고른 길이와 호흡 속도에 맞춰 시간표를 만듦. 명상은 정해 둔 단계를 길이에 맞춰 늘림 */
+  // 책이 정한 주기 수가 있으면, 길게 해도 더 늘지 않는 시간은 고르지 못하게 함
+  const prOpts = g => { let b = 0; return [5, 10, 15].filter(m => { const n = PRA.plan(g, m * 60, curPace(g), TM.brief).n, ok = n > b; b = Math.max(b, n); return ok; }); };
+  const prMin = g => { const os = prOpts(g), m = +TM.pm[g.id] || g.mins; return os.includes(m) ? m : os[os.length - 1]; };
+  let plk = '', plv = null;
+  const prPlan = g => { const pc = curPace(g), d = TM.st === 'idle' ? prMin(g) * 60 : TM.pd, k = [g.id, d, pc.l, TM.brief].join('|'); if (k !== plk) { plk = k; plv = PRA.plan(g, d, pc, TM.brief); } return plv; };
+  const gst = g => { if (g.pr) return prPlan(g).steps; const ts = MED.times(g, TM.dur); return g.steps.map((s, i) => [ts[i], s[1]]); };
   const noMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // 아이폰 무음 모드에서도 명상 소리가 나도록(사파리 16.4+): 재생용 오디오로 알림
   function playback() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 지원 안 함 */ } }
@@ -742,7 +762,7 @@
   const vurl = t => VC.dir + MED.sayKey(t) + '.mp3';
   // 명상 중에 인터넷이 끊겨도 이어지게 미리 받아 둠
   const vget = t => { const k = MED.sayKey(t); return vraw[k] = vraw[k] || fetch(vurl(t)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('파일 ' + r.status))).catch(e => { delete vraw[k]; throw e; }); };
-  const vprep = () => { if (!TM.voice || !appV()) return; const g = curG(); [MED.SAY.rate, TM.cw ? MED.weekIntro(TM.cw) : '', ...g.steps.map(s => s[1]), TM.cw ? MED.weekAsk(TM.cw) : ''].forEach(t => { if (t && vkeys.has(MED.sayKey(t))) vget(t).catch(() => { /* 재생할 때 다시 받음 */ }); }); };
+  const vprep = () => { if (!TM.voice || !appV()) return; const g = curG(); [MED.SAY.rate, TM.cw ? MED.weekIntro(TM.cw) : '', ...gst(g).map(s => s[1]), ...(g.pr ? curPace(g).ph.map(p => p[3]) : []), TM.cw ? MED.weekAsk(TM.cw) : ''].forEach(t => { if (t && vkeys.has(MED.sayKey(t))) vget(t).catch(() => { /* 재생할 때 다시 받음 */ }); }); };
   /* 아이폰은 손으로 눌러 재생한 <audio>만 나중에 스스로 재생할 수 있어서, 누른 순간 소리 없는 파일을 한 번 틀어 둠 */
   function vunlock() {
     if (vopen || vplaying || !TM.voice || !appV()) return;
@@ -840,7 +860,7 @@
       koVoice = TM.vn === '-' ? null : koVoices.find(v => v.name === TM.vn) || koVoices[0] || null;
     } catch (e) { koVoice = null; koVoices = []; }
   }
-  if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = koVoices.length; pickVoice(); if (had !== koVoices.length && U.v === 'meditation' && U.mt === 'do' && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
+  if (SP) { pickVoice(); try { SP.addEventListener('voiceschanged', () => { const had = koVoices.length; pickVoice(); if (had !== koVoices.length && ((U.v === 'meditation' && U.mt === 'do') || (U.v === 'pranayama' && U.pr)) && TM.st === 'idle') render(); }); } catch (e) { /* 이벤트 없음 */ } }
   // ‘기기 기본 한국어’를 고르면 koVoice는 비어 있으므로 한국어 음성이 있는지는 목록으로 판단함
   const voiceOK = () => !!SP && (!voicesSeen || koVoices.length > 0);
   // 앱 목소리로 돌아갈 수 있게, 폰 목소리가 안 되는 기기에서도 설정은 늘 보여 줌
@@ -881,26 +901,48 @@
   }
   // 48주 과정에서 고른 연습이면 그 주의 제목·목표·돌아보기 질문을 함께 읽어 줌
   const cwk = () => { if (!TM.cw) return null; const w = CWK(TM.cw); return w ? { n: TM.cw, w } : null; };
-  const cueHTML = (g, k) => k < 0 ? '' : `<em>${k + 1} / ${g.steps.length}단계</em>${esc(g.steps[k][1])}`;
+  const prPart = (g, k) => { const pl = prPlan(g), t = pl.steps[k][0]; return t < pl.p ? '준비' : t < pl.e ? '호흡' : '마무리'; };
+  const cueHTML = (g, k) => { const ss = gst(g); return k < 0 || !ss[k] ? '' : `<em>${g.pr ? prPart(g, k) : `${k + 1} / ${ss.length}단계`}</em>${esc(ss[k][1])}`; };
   function cueTick() {
-    const g = MED.byId(TM.type); if (!g || !g.steps.length) return;
-    const k = MED.stepAt(g, TM.dur, elapsed());
+    const g = MED.byId(TM.type), ss = g ? gst(g) : []; if (!ss.length) return;
+    const now = elapsed(); let k = -1; ss.forEach(([t], i) => { if (now >= t) k = i; });
     if (k === TM.ci) return;
     const prev = TM.ci; TM.ci = k; tmSave();
     const box = $('#tcue'); if (box) box.innerHTML = cueHTML(g, k);
     $$('#tsteps li').forEach((li, i) => { if (i === k) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
-    if (TM.st === 'run' && prev != null && k > prev) { if (TM.voice && canSpeak()) say(g.steps[k][1], false, true); else if (TM.cue) chime(); }
+    if (TM.st === 'run' && prev != null && k > prev) { if (TM.voice && canSpeak()) say(ss[k][1], false, true); else if (TM.cue) chime(); }
   }
   /* 호흡 페이서: 원 크기와 들숨·날숨 표시, 바뀔 때 신호음 */
+  const speaking = () => vplaying || !!(SP && SP.speaking);
   function pulse() {
     const g = curG(), pc = curPace(g); if (!pc) return;
     const busy = TM.st === 'run' || TM.st === 'pause';
+    if (g.pr) { if (busy) prPulse(g, pc); return; }
     const ph = MED.phase(pc, busy ? elapsed() : 0), key = ph.n + ':' + ph.i;
     if (TM.st === 'run' && key !== lastPh) { if (TM.tone) note(ph.k === 'out' ? 330 : ph.k === 'in2' ? 523 : 440, 0.06, 0.45); lastPh = key; }
     const el = $('#pcr'); if (!el) return;
     if (!noMotion()) el.querySelector('i').style.transform = `scale(${(busy ? ph.scale : .55).toFixed(3)})`;
     el.querySelector('b').textContent = busy ? ph.txt : '원을 따라';
     el.querySelector('small').textContent = busy ? ph.left + '초' : '숨 쉬어요';
+  }
+  /* 프라나야마: 준비 → 호흡(숨이 바뀔 때마다 짧은 구령) → 사바아사나 */
+  const PTONE = { in: 440, out: 330, hi: 523, ho: 262 };
+  function prPulse(g, pc) {
+    const pl = prPlan(g), t = elapsed(), part = t < pl.p ? 0 : t < pl.e ? 1 : 2;
+    const ph = part === 1 ? PRA.phase(pc, t - pl.p) : null, key = ph ? ph.n + ':' + ph.i : 'x' + part;
+    if (TM.st === 'run' && key !== lastPh) {
+      const quick = ph && g.beat && ph.d <= 2; lastPh = key;
+      if (ph) {
+        if (TM.tone ? PTONE[ph.k] : quick && ph.k === 'out') note(quick ? 330 : PTONE[ph.k], 0.06, quick ? 0.16 : 0.45);
+        // 다른 안내를 읽는 중이면 겹치지 않게 이번 구령은 건너뜀
+        if (TM.bv && ph.cue && !speaking()) say(ph.cue);
+      }
+    }
+    const el = $('#pcr'); if (!el) return;
+    if (!noMotion()) el.querySelector('i').style.transform = `scale(${(ph ? ph.scale : .55).toFixed(3)})`;
+    el.querySelector('b').textContent = ph ? ph.txt : part ? '쉬기' : '준비';
+    el.querySelector('small').textContent = ph ? ph.sm || ph.left + '초' : part ? '사바아사나' : `${Math.max(1, Math.ceil(pl.p - t))}초 뒤 시작`;
+    const c = $('#tcyc'); if (c) c.textContent = ph ? `${ph.n + 1} / ${pl.n}${g.unit || '주기'}` : part ? '온몸의 힘을 빼고 쉬어요' : '자세를 잡아요';
   }
   function pacerLoop() {
     cancelAnimationFrame(raf);
@@ -922,7 +964,7 @@
     wake(TM.st === 'run');
     if (TM.st !== 'run') return;
     tick = setInterval(() => {
-      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const ask = cwk() && MED.weekAsk(TM.cw); if (ask) setTimeout(() => { if (TM.st !== 'done') return; if (AL && actx) AL.hits.forEach(h => { try { h.out.gain.setTargetAtTime(0.2, actx.currentTime, 0.4); } catch (e) { /* 끝난 소리 */ } }); say(ask, false, true); }, 6000); if (U.v === 'meditation') render(); return; }
+      if (elapsed() >= TM.dur) { TM.acc = TM.dur; TM.st = 'done'; TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); wake(false); ringNow(); const ask = cwk() && MED.weekAsk(TM.cw); if (ask) setTimeout(() => { if (TM.st !== 'done') return; if (AL && actx) AL.hits.forEach(h => { try { h.out.gain.setTargetAtTime(0.2, actx.currentTime, 0.4); } catch (e) { /* 끝난 소리 */ } }); say(ask, false, true); }, 6000); if (U.v === 'meditation' || U.v === 'pranayama') render(); return; }
       const d = $('#tdisp'), b = $('#tbar');
       if (d) d.textContent = clock(TM.dur - elapsed());
       if (b) b.style.width = (elapsed() / TM.dur * 100).toFixed(1) + '%';
@@ -932,6 +974,7 @@
   }
   const clock = s => { s = Math.max(0, Math.ceil(s)); return p2(Math.floor(s / 60)) + ':' + p2(s % 60); };
   function guideHTML(g, busy) {
+    if (g.pr) return prGuide(g);
     const pc = curPace(g), mv = TM.move && pz(TM.move);
     const ts = MED.times(g, TM.dur), k = busy ? TM.ci ?? -1 : -1;
     return `<section class="guide" aria-label="${esc(g.name)} 안내">
@@ -958,37 +1001,39 @@
   // 타이머 카드와, 시작한 뒤에는 안내 단계나 저장 칸까지
   function sessHTML() {
     const idle = TM.st === 'idle', busy = TM.st === 'run' || TM.st === 'pause';
-    const g = curG(), pc = curPace(g);
+    const g = curG(), pc = curPace(g), n = g.pr ? 1 : g.steps.length;
     const left = idle ? TM.dur : TM.dur - elapsed();
     const btns = idle ? `<button class="btn pri" data-act="tstart">시작</button>`
       : TM.st === 'run' ? `<button class="btn" data-act="tpause">일시 정지</button><button class="btn" data-act="tstop">종료</button>`
       : TM.st === 'pause' ? `<button class="btn pri" data-act="tresume">재개</button><button class="btn" data-act="tstop">종료</button>` : '';
     const opts = TM.st === 'done' ? '' : `<div class="opts">
-        ${g.steps.length ? `<label class="check"><input type="checkbox" data-tf="cue" ${TM.cue ? 'checked' : ''}><span>단계가 바뀔 때 작은 종</span></label>` : ''}
-        ${g.steps.length && (SP || vkeys.size) ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기${anyVoice() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
-        ${g.steps.length && TM.voice && anyVoice() && TM.st !== 'run' ? voiceOpts() : ''}
+        ${n ? `<label class="check"><input type="checkbox" data-tf="cue" ${TM.cue ? 'checked' : ''}><span>단계가 바뀔 때 작은 종</span></label>` : ''}
+        ${n && (SP || vkeys.size) ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기${anyVoice() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}
+        ${g.pr && TM.voice && anyVoice() ? bvBox() : ''}
+        ${n && TM.voice && anyVoice() && TM.st !== 'run' ? voiceOpts() : ''}
         ${pc ? `<label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label>` : ''}
       </div>`;
     const cx = TM.st !== 'done' && cwk();
     if (TM.st !== 'done') setTimeout(vprep, 0);
     const timer = `<div class="card timer">
         ${cx ? `<p class="small mute">${cx.n}주차 · ${esc(cx.w.t)}${idle && TM.voice ? ' · 시작하면 이번 주 목표와 마지막 돌아보기 질문도 읽어 줘요' : ''}</p>` : ''}
-        ${idle ? `<div class="seg" role="group" aria-label="시간">${[5, 10, 15, 20, 30].map(m => `<button data-act="tdur" data-v="${m}" aria-pressed="${TM.dur === m * 60}">${m}분</button>`).join('')}</div>` : `<p class="gname">${esc(g.name)}</p>`}
+        ${idle ? `<div class="seg" role="group" aria-label="시간">${[5, 10, 15, 20, 30].map(m => `<button data-act="tdur" data-v="${m}" aria-pressed="${TM.dur === m * 60}">${m}분</button>`).join('')}</div>` : `<p class="gname">${esc(g.name)}${g.pr ? ` <span class="mute">· ${esc(pc.l)}</span>` : ''}</p>`}
         ${pc && TM.st !== 'done' ? `<div class="pacer" id="pcr" aria-hidden="true"><i></i><div><b></b><small></small></div></div>` : ''}
-        ${busy && g.steps.length ? `<p class="cue" id="tcue" aria-live="polite">${cueHTML(g, TM.ci ?? -1)}</p>` : ''}
+        ${busy && g.pr ? '<p class="small mute" id="tcyc"></p>' : ''}
+        ${busy && n ? `<p class="cue" id="tcue" aria-live="polite">${cueHTML(g, TM.ci ?? -1)}</p>` : ''}
         <div class="disp" id="tdisp" aria-live="off">${clock(left)}</div>
         <div class="bar" aria-hidden="true"><i id="tbar" style="width:${idle ? 0 : (elapsed() / TM.dur * 100).toFixed(1)}%"></i></div>
         <p class="sub">${TM.st === 'run' ? '진행 중이에요. 일찍 끝내도 실제로 한 시간만큼 저장할 수 있어요.' : TM.st === 'pause' ? `일시 정지 · 지금까지 ${fdur(elapsed())}` : TM.st === 'done' ? `마쳤어요 · 실제 진행 ${fdur(elapsed())}` : `${TM.dur / 60}분 · ${esc(g.name)}${g.steps.length ? ` · 안내 ${g.steps.length}단계` : ''}${rings() ? ' · 끝나면 싱잉볼이 울려요' : ''}`}</p>
         ${TM.st === 'done' && ringEnd > Date.now() ? '<button class="btn lime" id="ringoff" data-act="aloff">알람 끄기</button>' : ''}
         ${btns ? `<div class="row tbtns">${btns}</div>` : ''}
-        ${TM.st === 'run' && g.steps.length && TM.voice && canSpeak() ? '<div class="vnow"><button class="btn sm" data-act="tvagain">지금 안내 다시 듣기</button><p class="small mute" id="vstat" aria-live="polite"></p></div>' : ''}
+        ${TM.st === 'run' && n && TM.voice && canSpeak() ? '<div class="vnow"><button class="btn sm" data-act="tvagain">지금 안내 다시 듣기</button><p class="small mute" id="vstat" aria-live="polite"></p></div>' : ''}
         ${opts}
         ${idle || TM.st === 'pause' ? alarmHTML() : ''}
       </div>`;
     return idle ? timer : `${timer}${TM.st === 'done' ? afterHTML() : guideHTML(g, true)}`;
   }
   function doHTML() {
-    if (TM.st !== 'idle') return sessHTML();
+    if (TM.st !== 'idle') return curG().pr ? elseBusy(false) : sessHTML();
     const g = curG();
     return `${courseToday()}<p class="disc">가이드 문구는 요가 경전과 명상 연구를 참고해 앱을 위해 새로 쓴 안내예요. 경전이나 논문의 직접 인용이 아니고, 『요가 디피카』의 시간표나 명상법 목록도 아니에요. 각 가이드의 ‘근거 보기’에서 참고 자료를 볼 수 있어요. 처음이라면 ‘이해하기’의 앉는 자리와 안전 안내를 먼저 읽어 보세요.</p>
       ${(fams => { const fi = U.gfam != null && fams[U.gfam] ? U.gfam : Math.max(0, fams.findIndex(f => f[1].includes(g.id)));
@@ -999,16 +1044,93 @@
   function afterHTML() {
     const date = TM.date || today(), g = MED.byId(TM.type);
     const ys = S.yoga.filter(r => r.date === date);
-    return `<div class="card after"><h3>${TM.saved && get('med', TM.saved) ? '저장했어요' : '이번 명상을 남길까요?'}</h3>
+    return `<div class="card after"><h3>${TM.saved && get('med', TM.saved) ? '저장했어요' : g && g.pr ? '이번 수련을 남길까요?' : '이번 명상을 남길까요?'}</h3>
       <p class="small mute">실제 진행한 시간 <b>${fdur(elapsed())}</b> · ${MTYPE[TM.type] || ''}</p>
       <div class="cols"><div class="fld"><label for="t-date">날짜</label><div class="dateline"><input type="date" id="t-date" data-tf="date" value="${date}"><span class="wd" id="t-wd">${wd(date)}요일</span></div></div>
       <div class="fld"><label for="t-focus">집중 대상</label><input type="text" id="t-focus" data-tf="focus" value="${esc(TM.focus)}" list="focuslist" placeholder="예: 호흡, 소리, 손바닥 감각"></div></div>
       <div class="fld"><label for="t-note">한 줄 소감</label><input type="text" id="t-note" data-tf="note" value="${esc(TM.note)}" placeholder="${esc(g ? g.q : '주의가 다른 곳으로 갔을 때, 무엇이 돌아오는 데 도움이 됐나요?')}"></div>
       ${ys.length ? `<div class="fld"><label for="t-pid">이날 요가 수련과 연결 <small>(선택)</small></label><select id="t-pid" data-tf="pid"><option value="">연결하지 않음</option>${ys.map(y => `<option value="${esc(y.id)}" ${TM.pid === y.id ? 'selected' : ''}>${esc(y.title || '요가 수련')}${y.minutes ? ' · ' + esc(y.minutes) + '분' : ''}</option>`).join('')}</select>
-      <label class="check"><input type="checkbox" id="t-inc" data-tf="inc" ${TM.inc ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">수련 중에 한 명상이면 체크하세요. 하루 합계에 따로 더하지 않아요.</span></span></label></div>` : ''}
-      <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${!TM.saved ? '저장하지 않고 닫기' : U.mt === 'course' ? '과정으로 돌아가기' : '새 명상 준비'}</button>${TM.saved && get('med', TM.saved) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
+      <label class="check"><input type="checkbox" id="t-inc" data-tf="inc" ${TM.inc ? 'checked' : ''}><span>수련 시간에 포함 <span class="hint">요가 수련 중에 했다면 체크하세요. 하루 합계에 따로 더하지 않아요.</span></span></label></div>` : ''}
+      <div class="row"><button class="btn pri" data-act="tsave">${TM.saved && get('med', TM.saved) ? '고친 내용 저장' : g && g.pr ? '수련 기록 저장' : '명상 기록 저장'}</button><button class="btn ghost" data-act="treset">${!TM.saved ? '저장하지 않고 닫기' : g && g.pr ? '닫기' : U.mt === 'course' ? '과정으로 돌아가기' : '새 명상 준비'}</button>${TM.saved && get('med', TM.saved) && !(g && g.pr) ? `<button class="btn ghost" data-act="mtab" data-v="log">명상 기록 보기</button>` : ''}</div>
       ${(nx => nx ? `<div class="ctoday"><p><b>${NW()}주 과정 · 이어서</b> ${esc(MED.byId(nx[0]).name)} ${nx[1]}분</p><button class="btn pri sm" data-act="cthen" data-g="${nx[0]}" data-m="${nx[1]}" data-q="${nx[2]}">이어서 시작</button></div>` : '')(courseThen())}
     </div>`;
+  }
+
+  /* ---------- 화면: 프라나야마 ---------- */
+  // 다른 쪽(명상/프라나야마)의 안내가 진행 중일 때
+  const elseBusy = pr => TM.st === 'idle' || !!curG().pr === pr ? '' : `<div class="ctoday card"><p><b>${esc(curG().name)}</b> ${TM.st === 'done' ? '안내를 마쳤어요. 기록을 남기거나 닫아 주세요.' : '안내가 진행 중이에요.'}</p><button class="btn pri sm" ${curG().pr ? 'data-act="go" data-v="pranayama"' : 'data-act="mtab" data-v="do"'}>보러 가기</button></div>`;
+  const bvBox = () => `<label class="check"><input type="checkbox" data-tf="bv" ${TM.bv ? 'checked' : ''}><span>숨마다 말로 알려 주기</span></label>`;
+  const segf = (act, now, os, lb) => `<div class="fld"><span class="lb">${lb}</span><div class="seg" role="group" aria-label="${lb}">${os.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${String(now) === String(v)}">${esc(t)}</button>`).join('')}</div></div>`;
+  const ulist = xs => `<ul class="tips">${xs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  function vPrana() {
+    if (TM.st !== 'idle' && curG().pr) return `<div class="head"><div><h1>프라나야마</h1></div></div>${sessHTML()}`;
+    const p = PRA.byNo(U.pr); if (p) return prDetail(p);
+    const ms = S.med.filter(m => isPr(m.type)).sort(byDateDesc);
+    return `<div class="head"><div><h1>프라나야마</h1><p>『요가 디피카』 203–216번의 호흡법이에요. 누르면 순서를 읽고, 음성 안내에 맞춰 바로 해 볼 수 있어요.</p></div></div>
+      ${elseBusy(true)}
+      <section class="card prsafe"><h2>시작하기 전에</h2>${ulist(PRA.RULES)}<p class="hint">여기까지는 책의 당부예요. 아래는 앱의 제안이에요.</p>${ulist(PRA.RULES2)}</section>
+      <details class="why prseat"><summary>앉는 자세 보기</summary><p>책은 파드마아사나, 싣다아사나, 비라아사나 가운데 편한 자세로 앉으라고 해요.</p>${seatGrid()}</details>
+      ${PRA.GRP.map((t, i) => `<section class="msec"><h2>${t}</h2><div class="gpick">${PRA.P.filter(x => x.grp === i).map(x => `<button data-act="pr" data-v="${x.no}"><small>${x.no}</small><b>${esc(x.ko)}</b><span>${esc(x.line)}</span>${x.tag ? `<em class="prtag">${esc(x.tag)}</em>` : ''}</button>`).join('')}</div></section>`).join('')}
+      <section class="msec"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>내 기록</h2><button class="btn sm" data-act="newrec" data-kind="med" data-mtype="p203" data-date="${today()}">${IC.plus}직접 기록하기</button></div>
+        <div class="list">${ms.slice(0, 20).map(m => mCard(m, true)).join('') || '<p class="empty">아직 기록이 없어요. 음성 안내를 마치면 여기와 수련 일지에 남길 수 있어요.</p>'}</div></section>`;
+  }
+  const howHTML = p => p.how.map(([t, xs, at]) => `${t ? `<h3 class="prh3">${esc(t)}</h3>` : ''}<ol class="prsteps" start="${at || p.from || 1}">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`).join('');
+  function prDetail(p) {
+    const g = prG(), i = PRA.P.indexOf(p), near = [PRA.P[i - 1], PRA.P[i + 1]];
+    const all = JSON.stringify([p.how, p.warn, p.mean]), ws = PRA.WORDS.filter(([w]) => all.includes(w));
+    return `<button class="btn ghost sm prback" data-act="go" data-v="pranayama">${IC.left}목록</button>
+      <div class="head"><div><h1>${esc(p.ko)}${p.alt ? ` <span class="mute">(${esc(p.alt)})</span>` : ''}</h1><p><i lang="sa-Latn">${esc(p.sk)}</i> · ${p.no}번 · 『요가 디피카』 ${p.page}쪽${p.tag ? ` · <b class="warntx">${esc(p.tag)}</b>` : ''}</p></div></div>
+      ${elseBusy(true)}
+      <p class="prmean">${esc(p.mean)}</p>
+      <section class="card prwarn" aria-label="주의"><h2>주의</h2>${ulist(p.warn)}</section>
+      ${g ? prStart(p, g) : p.talk ? `<section class="card prgo"><h2>음성으로 듣기</h2><p>따라 하는 호흡이 아니라 뜻을 설명해 줘요.</p><div class="row"><button class="btn pri" data-act="prtalk">설명 듣기</button><button class="btn" data-act="prtalkoff">멈추기</button></div><p class="small mute" id="vstat" aria-live="polite"></p></section>` : ''}
+      ${p.how.length ? `<section class="msec"><h2>순서</h2><div class="card prhow">${howHTML(p)}</div></section>` : ''}
+      ${p.note ? `<p class="prnote">${esc(p.note)}</p>` : ''}
+      ${p.eff ? `<section class="msec"><h2>책이 말하는 효과</h2><p class="prmean">${esc(p.eff)}</p><p class="hint">책의 내용을 줄인 것이에요. 의학적으로 확인된 효과는 아니에요.</p></section>` : ''}
+      ${ws.length ? `<section class="msec"><h2>여기 나온 말</h2><div class="prwords">${ws.map(([w, t, q]) => `<button data-act="term" data-v="${esc(q || w)}"><b>${esc(w)}</b><span>${esc(t)}</span></button>`).join('')}</div></section>` : ''}
+      ${p.how.length ? `<details class="why prseat"><summary>앉는 자세 보기</summary>${seatGrid()}</details>` : ''}
+      <div class="prnav">${near.map((x, k) => x ? `<button class="btn" data-act="pr" data-v="${x.no}">${k ? '' : IC.left}<span>${esc(x.ko)}</span>${k ? IC.right : ''}</button>` : '<span></span>').join('')}</div>`;
+  }
+  function prStart(p, g) {
+    const pc = curPace(g), pl = prPlan(g), os = prOpts(g), idle = TM.st === 'idle', voice = TM.voice && anyVoice();
+    if (idle) setTimeout(vprep, 0);
+    return `<section class="card prgo"><h2>음성 안내로 해 보기</h2>
+      ${p.g.length > 1 ? `<div class="seg" role="group" aria-label="단계">${p.g.map((id, k) => `<button data-act="prst" data-v="${k}" aria-pressed="${id === g.id}">${k + 1}단계</button>`).join('')}</div>` : ''}
+      <button class="btn pri prbig" data-act="prstart">${esc(g.name)} 시작</button>
+      <p class="small mute">약 ${Math.round(pl.end / 60)}분 · 자세 잡기 ${fdur(pl.p)} → 호흡 ${pl.n}${g.unit || '주기'} → 사바아사나 ${fdur(pl.end - pl.e)}</p>
+      ${g.paces.length > 1 ? segf('tpace', g.paces.indexOf(pc), g.paces.map((x, k) => [k, x.l]), '호흡 속도') : ''}<p class="hint">${esc(pc.s)}</p>
+      ${os.length > 1 ? segf('prmin', prMin(g), os.map(m => [m, Math.round(PRA.plan(g, m * 60, pc, TM.brief).end / 60) + '분']), '시간') : ''}
+      <button class="btn ghost sm" data-act="prset" aria-expanded="${U.pset}">${U.pset ? '소리 설정 닫기' : '소리와 안내 설정'}</button>
+      ${U.pset ? `<div class="prset">${segf('prbrief', TM.brief ? 1 : 0, [[0, '자세히'], [1, '짧게']], '자세 잡는 안내')}
+        <div class="opts">${SP || vkeys.size ? `<label class="check"><input type="checkbox" data-tf="voice" ${voice ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기${anyVoice() ? '' : ' <span class="hint">이 기기에는 한국어 음성이 없어요</span>'}</span></label>` : ''}${voice ? bvBox() : ''}
+        <label class="check"><input type="checkbox" data-tf="tone" ${TM.tone ? 'checked' : ''}><span>들숨·날숨 신호음</span></label></div>
+        ${voice ? voiceOpts() : ''}${alarmHTML()}</div>` : ''}
+    </section>`;
+  }
+  // 안내가 나오는 동안 타이머 아래에 보이는 것
+  function prGuide(g) {
+    const p = PRA.byNo(g.pr), k = TM.ci ?? -1, [t, xs, at] = p.how[g.st || 0] || p.how[0];
+    return `<section class="guide" aria-label="${esc(g.name)} 안내"><div class="gh"><h3>주의</h3></div>${ulist(p.warn)}
+      <details class="why"><summary>음성 안내 차례</summary><ol class="steps" id="tsteps">${gst(g).map((s, i) => `<li${i === k ? ' aria-current="step"' : ''}><time>${clock(s[0])}</time><span>${esc(s[1])}</span></li>`).join('')}</ol></details>
+      <details class="why"><summary>책의 순서${t ? ' · ' + esc(t) : ''}</summary><ol class="prsteps" start="${at || p.from || 1}">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details></section>`;
+  }
+
+  /* ---------- 화면: 용어 ---------- */
+  function vTerms() {
+    return `${U.tback ? `<button class="btn ghost sm prback" data-act="pr" data-v="${U.tback}">${IC.left}${esc(PRA.byNo(U.tback).ko)}로 돌아가기</button>` : ''}
+      <div class="head"><div><h1>용어</h1><p>『요가 디피카』 뒤쪽 용어 풀이(635–662쪽)에 나오는 말 ${TERMS.LIST.length}개예요.</p></div></div>
+      <div class="tools"><label class="search"><span class="sr">용어 검색</span>${IC.search}<input type="search" id="tq" value="${esc(U.tq)}" placeholder="한글, 로마자, 뜻으로 찾기" autocomplete="off" autocapitalize="off"></label>
+      <div class="seg" role="group" aria-label="갈래">${[['', '전체'], ...Object.entries(TERMS.KIND)].map(([v, t]) => `<button data-act="tkind" data-v="${v}" aria-pressed="${U.tk === v}">${t}</button>`).join('')}</div></div>
+      <div id="tlist">${termsHTML()}</div>
+      <p class="note">뜻은 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이라 책의 문장과 달라요. 갈래도 찾기 쉽게 앱이 나눈 거예요. 한글 이름은 책의 표기를 따랐어요.</p>`;
+  }
+  function termsHTML() {
+    const q = tr(U.tq), xs = TERMS.find(q, U.tk);
+    const row = x => `<div class="tm"><dt><b>${esc(x.h)}</b> <i lang="sa-Latn">${esc(x.r)}</i></dt><dd>${esc(x.t)}</dd></div>`;
+    if (q) return xs.length ? `<p class="small mute tcount" aria-live="polite">${xs.length}개를 찾았어요 <button class="btn ghost sm" data-act="tclear">검색 지우기</button></p><dl class="terms">${xs.map(row).join('')}</dl>` : `<p class="empty">‘${esc(q)}’에 맞는 말이 없어요. 짧게 줄이거나 다른 표기로 찾아보세요.${U.tk ? ' 갈래를 ‘전체’로 바꿔 봐도 좋아요.' : ''}</p>`;
+    const ls = [...new Set(xs.map(x => x.s[0]))];
+    return `<nav class="letters" aria-label="첫 글자로 가기">${ls.map(c => `<button data-act="tletter" data-v="${c}">${c.toUpperCase()}</button>`).join('')}</nav>
+      ${ls.map(c => `<section class="tsec" id="tl-${c}"><h2>${c.toUpperCase()}</h2><dl class="terms">${xs.filter(x => x.s[0] === c).map(row).join('')}</dl></section>`).join('')}`;
   }
 
   /* ---------- 시트 ---------- */
@@ -1045,11 +1167,11 @@
   }
   const LAYERS = {
     rec(l) {
-      const d = l.d, yoga = d.kind === 'yoga';
+      const d = l.d, yoga = d.kind === 'yoga', pr = !yoga && isPr(d.mtype);
       const has200 = yoga && d.poses.some(x => canon(x.k) === 'LOY-200');
       const mudra = yoga && d.poses.some(x => ['LOY-046', 'LOY-058'].includes(canon(x.k)));
       const body = `<div class="cols"><div class="fld"><label for="r-date">날짜</label><div class="dateline"><input type="date" id="r-date" data-f="date" value="${esc(d.date)}" required><span class="wd" id="r-wd">${isDate(d.date) ? wd(d.date) + '요일' : ''}</span></div></div>
-        <div class="fld"><span class="lb">분류</span><div class="seg" role="group" aria-label="분류">${[['yoga', '요가'], ['med', '명상']].map(([v, t]) => `<button data-act="rkind" data-v="${v}" aria-pressed="${d.kind === v}" ${d.id && d.kind !== v ? 'disabled' : ''}>${t}</button>`).join('')}</div></div></div>
+        <div class="fld"><span class="lb">분류</span><div class="seg" role="group" aria-label="분류">${[['yoga', '요가'], ['pr', '프라나야마'], ['med', '명상']].map(([v, t]) => `<button data-act="rkind" data-v="${v}" aria-pressed="${(yoga ? 'yoga' : pr ? 'pr' : 'med') === v}" ${d.id && (v === 'yoga') !== yoga ? 'disabled' : ''}>${t}</button>`).join('')}</div></div></div>
         ${yoga ? `<div class="cols"><div class="fld"><label for="r-min">수련 시간 <small>(분)</small></label><input type="number" inputmode="numeric" min="0" id="r-min" data-f="minutes" value="${esc(d.minutes)}" placeholder="예: 60"></div>
           <div class="fld"><label for="r-title">수업명</label><input type="text" id="r-title" data-f="title" value="${esc(d.title)}" placeholder="예: 아침 아헹가 수업"></div>
           <div class="fld"><label for="r-place">장소</label><input type="text" id="r-place" data-f="place" value="${esc(d.place)}"></div>
@@ -1059,7 +1181,7 @@
           ${has200 ? `<p class="hint">샤바사나(200)는 이완 자세로 기록돼요. 명상 시간에는 더하지 않아요. 그날 명상도 했다면 저장 뒤 기록의 ‘명상 연결’로 따로 남겨 주세요.</p>` : ''}
           ${mudra ? `<p class="hint">046·058은 무드라로 기록되고, 별도의 명상 세션으로 세지 않아요.</p>` : ''}
           ${pickerHTML(l)}</div>`
-        : `<div class="fld"><span class="lb">명상 종류</span><div class="seg" role="group" aria-label="명상 종류">${Object.entries(MTYPE).map(([v, t]) => `<button data-act="rmtype" data-v="${v}" aria-pressed="${d.mtype === v}">${t}</button>`).join('')}</div></div>
+        : `<div class="fld"><span class="lb">${pr ? '호흡' : '명상'} 종류</span><div class="seg" role="group" aria-label="${pr ? '호흡' : '명상'} 종류">${Object.entries(MTYPE).filter(([v]) => isPr(v) === pr).map(([v, t]) => `<button data-act="rmtype" data-v="${v}" aria-pressed="${d.mtype === v}">${t}</button>`).join('')}</div></div>
           <div class="cols"><div class="fld"><label for="r-mmin">실제 시간 <small>(분)</small></label><input type="number" inputmode="decimal" min="0" step="0.5" id="r-mmin" data-f="mmin" value="${esc(d.mmin)}" placeholder="예: 10">${d.sec0 != null && d.mmin === d.mmin0 ? `<span class="hint">타이머 기록 ${fdur(d.sec0)}</span>` : ''}</div>
           <div class="fld"><label for="r-focus">집중 대상</label><input type="text" id="r-focus" data-f="focus" value="${esc(d.focus)}" list="focuslist" placeholder="예: 호흡, 소리, 발바닥 감각"></div></div>
           <div class="fld"><label for="r-mmemo">메모</label><textarea id="r-mmemo" data-f="mmemo" placeholder="주의가 다른 곳으로 갔을 때, 무엇이 돌아오는 데 도움이 됐나요?">${esc(d.mmemo)}</textarea></div>
@@ -1170,6 +1292,8 @@
         ['Iyengar Yoga UK, Asanas Level 1 목록', '아사나 목록 대조', 'https://iyengaryoga.org.uk/wp-content/uploads/2023/09/Asanas-Level-1.pdf'],
         ['Light on Yoga 항목 색인 (1979 Schocken 개정 문고판 기반)', '항목 번호와 자세 구별', 'https://yogaman101.com/loyi3.htm'],
         ['Yoga Sanskrit', '산스크리트어 표기 대조', 'https://yogasanskrit.org/?page_id=331'],
+        ['『요가 디피카』 549–574쪽 (203–216번)', '프라나야마의 순서, 뜻, 효과, 주의', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
+        ['『요가 디피카』 635–662쪽 (용어 풀이)', '용어의 표제어와 뜻', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
         ['Light on Yoga 서론', '명상 개념(여덟 단계) 참고', 'https://www.everand.com/book/569326610/Light-on-Yoga-The-Definitive-Guide-to-Yoga-Practice'],
         ['파탄잘리 『요가 수트라』 해설 (Swami Jnaneshvara)', '3.1–3.2 다라나·디야나 해설의 바탕', 'https://swamij.com/pdf/yogasutrasinterpretive.pdf#page=36']
       ];
@@ -1191,6 +1315,8 @@
           <li>한글 이름은 검색용 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요.</li>
           <li>046 샨무키 무드라와 058 마하 무드라는 무드라로 표시하고 명상 세션으로 따로 세지 않아요. 082와 135는 둘 다 Eka Pada Sirsasana이며 부제와 그림으로 구별해요. 200 샤바사나는 이완 자세로 기록해요.</li>
           <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나, 프라사리타 파도타나사나 C·D, 발라사나, 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
+          <li>프라나야마의 순서는 책의 번호를 그대로 따라 빠짐없이 옮기되 앱의 말로 풀어 썼고, 뜻·효과·주의는 짧게 줄였어요. 효과는 책이 말하는 것이며 의학적으로 확인된 내용이 아니에요. 음성 안내의 초와 횟수 가운데 책에 없는 것은 앱이 정했어요.</li>
+          <li>용어의 뜻도 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이에요. 직접 인용이 아니에요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
           <li>명상 가이드 문구는 위 경전 번역과 연구, 현대 마음챙김 안내를 참고해 앱을 위해 새로 쓴 안내예요. 경전 요약은 영어 번역을 바탕으로 풀어 쓴 것이라 직접 인용이 아니고, 절 번호는 번역본마다 조금 다를 수 있어요. 『요가 디피카』의 시간표나 명상법 목록도 아니에요.</li>
           <li>‘48주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, 마음챙김 프로그램의 8주 형식, 집중에서 열린 알아차림과 마음 가꾸기로 넓혀 가는 순서(Lutz 외 2008, Dahl 외 2015), 『요가 수트라』의 여덟 단계와 네 마음가짐, 『사티파타나 경』의 네 가지 알아차림을 바탕으로 앱이 짠 과정이에요. 1–8주는 처음의 8주 과정 그대로예요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
@@ -1229,7 +1355,7 @@
       else { const m = get('med', o.id); if (!m) return; const mm = m.sec != null ? String(Math.round(m.sec / 6) / 10) : ''; openL('rec', { id: m.id, kind: 'med', date: m.date, mtype: m.type || 'breath', mmin: mm, mmin0: mm, sec0: m.sec ?? null, focus: m.focus || '', mmemo: m.memo || '', practiceId: m.practiceId || '', inPractice: !!m.inPractice, sid: m.sid || null }); }
       return;
     }
-    openL('rec', { kind: o.kind || 'yoga', date: o.date || U.date || today(), minutes: '', title: '', place: '', teacher: '', memo: '', poses: (o.poses || []).map(k => ({ k, i: rid('s') })), pk: newPk(), mtype: 'breath', mmin: '', focus: '', mmemo: '', practiceId: o.practiceId || '', inPractice: false });
+    openL('rec', { kind: o.kind || 'yoga', date: o.date || U.date || today(), minutes: '', title: '', place: '', teacher: '', memo: '', poses: (o.poses || []).map(k => ({ k, i: rid('s') })), pk: newPk(), mtype: o.mtype || 'breath', mmin: '', focus: '', mmemo: '', practiceId: o.practiceId || '', inPractice: false });
   }
   function saveRec(i) {
     const d = L[i].d;
@@ -1252,7 +1378,7 @@
     }
     closeL();
     U.date = d.date; U.week = mon(d.date); U.cm = d.date.slice(0, 7); U.hl = savedId;
-    if (U.v === 'meditation' && d.kind === 'med') { U.mt = 'log'; render(); } else go('journal');
+    if (U.v === 'pranayama' && d.kind === 'med' && isPr(d.mtype)) render(); else if (U.v === 'meditation' && d.kind === 'med' && !isPr(d.mtype)) { U.mt = 'log'; render(); } else go('journal');
     toast(`${fdate(d.date)} 기록을 저장했어요`);
   }
 
@@ -1455,11 +1581,11 @@
   function render() {
     const m = $('#main');
     if (gated()) { m.innerHTML = ''; return; }
-    m.innerHTML = U.v === 'journal' ? vJournal() : U.v === 'books' ? vBooks() : U.v === 'asanas' ? vAsanas() : U.v === 'meditation' ? vMed() : vHome();
+    m.innerHTML = U.v === 'journal' ? vJournal() : U.v === 'books' ? vBooks() : U.v === 'asanas' ? vAsanas() : U.v === 'pranayama' ? vPrana() : U.v === 'meditation' ? vMed() : U.v === 'terms' ? vTerms() : vHome();
     $('#nav').innerHTML = navHTML(); $('#bnav').innerHTML = navHTML();
     syncLabel();
     if (U.hl) { const el = document.getElementById('r-' + U.hl) || document.getElementById('n-' + U.hl); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '2px solid var(--lime2)'; setTimeout(() => { el.style.outline = ''; }, 1800); } U.hl = null; }
-    if (U.v === 'meditation' && (U.mt === 'do' || U.mt === 'course')) runTick();
+    if ((U.v === 'meditation' && (U.mt === 'do' || U.mt === 'course')) || (U.v === 'pranayama' && curG().pr)) runTick();
   }
   function route() {
     const h = location.hash.replace('#', '');
@@ -1475,14 +1601,14 @@
 
   /* ---------- 동작 ---------- */
   const A = {
-    go: d => leave(() => { if (d.v === 'books') U.book = null; go(d.v); }),
+    go: d => leave(() => { if (d.v === 'books') U.book = null; if (d.v === 'pranayama') { U.pr = null; tmTidy(); } U.tback = null; if (d.v === 'terms') U.tq = ''; go(d.v); }),
     open: d => openL(d.t, {}),
     close: () => closeL(),
-    newrec: d => openRec({ date: d.date, kind: d.kind }),
+    newrec: d => openRec({ date: d.date, kind: d.kind, mtype: d.mtype }),
     editrec: d => openRec({ id: d.id, kind: d.k }),
     delrec: d => {
       const r = get(d.k, d.id); if (!r) return;
-      ask('기록 삭제', `${fdate(r.date)}의 ${d.k === 'yoga' ? '요가' : '명상'} 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.`, '삭제', () => {
+      ask('기록 삭제', `${fdate(r.date)}의 ${d.k === 'yoga' ? '요가' : mw(r)} 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.`, '삭제', () => {
         if (d.k === 'yoga') {
           S.med.filter(m => m.practiceId === r.id).forEach(m => { put('med', Object.assign({ ...m }, { practiceId: null, inPractice: false }), true); push(m.id); });
           S.notes.filter(n => (n.practices || []).includes(r.id)).forEach(n => { put('notes', Object.assign({ ...n }, { practices: n.practices.filter(x => x !== r.id) }), true); push(n.id); });
@@ -1490,7 +1616,7 @@
         del(d.k, d.id); render(); toast('기록을 삭제했어요');
       }, true);
     },
-    rkind: (d, i) => { L[i].d.kind = d.v; if (!L[i].d.pk) L[i].d.pk = newPk(); redraw(i); },
+    rkind: (d, i) => { const x = L[i].d; x.kind = d.v === 'yoga' ? 'yoga' : 'med'; if (d.v !== 'yoga' && isPr(x.mtype) !== (d.v === 'pr')) x.mtype = d.v === 'pr' ? 'p203' : 'breath'; if (!L[i].d.pk) L[i].d.pk = newPk(); redraw(i); },
     rmtype: (d, i) => { L[i].d.mtype = d.v; $$('[data-act=rmtype]', layerEl(i)).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); },
     saverec: (d, i) => saveRec(i),
     /* 고르기 */
@@ -1619,6 +1745,23 @@
     cstop: () => { const c = course(); ask(c && c.done ? '과정 닫기' : '과정 그만두기', `${NW()}주 과정을 닫을까요? 명상 기록과 돌아보기 글은 지우지 않아요. 언제든 다시 시작할 수 있어요.`, '닫기', () => { setCourse(null); render(); }); },
     tpace: d => { const g = curG(); TM.pv = Object.assign({}, TM.pv, { [g.id]: +d.v }); tmSave(); render(); },
     movepick: () => openL('one', { pk: Object.assign(newPk(), { open: true }), poses: [] }),
+    /* 프라나야마와 용어 */
+    pr: d => { tmTidy(); U.pr = PRA.byNo(d.v) ? +d.v : null; U.pst = 0; U.tback = null; if (U.v !== 'pranayama') go('pranayama'); else { render(); window.scrollTo(0, 0); } },
+    prst: d => { U.pst = +d.v; render(); },
+    prset: () => { U.pset = !U.pset; render(); const b = $('[data-act=prset]'); if (b) b.focus({ preventScroll: true }); },
+    prmin: d => { const g = prG(); if (!g) return; TM.pm = Object.assign({}, TM.pm, { [g.id]: +d.v }); tmSave(); render(); },
+    prbrief: d => { TM.brief = d.v === '1'; tmSave(); render(); },
+    prstart: () => {
+      const g = prG(); if (!g || !readyIdle()) return;
+      TM.mt = [TM.type, TM.dur]; TM.pd = prMin(g) * 60; TM.dur = prPlan(g).end; TM.cq = null; TM.cw = null;
+      A.tstart(); window.scrollTo(0, 0);
+    },
+    prtalk: () => { const p = PRA.byNo(U.pr); if (!p || !p.talk) return; if (!TM.voice) { TM.voice = true; tmSave(); } audio(); say(p.talk); },
+    prtalkoff: () => { shush(); vstat(''); },
+    term: d => { U.tq = d.v; U.tk = ''; U.tback = U.v === 'pranayama' ? U.pr : null; go('terms'); },
+    tkind: d => { U.tk = d.v; render(); },
+    tletter: d => { const el = document.getElementById('tl-' + d.v); if (el) el.scrollIntoView({ block: 'start' }); },
+    tclear: () => { U.tq = ''; render(); const q = $('#tq'); if (q) q.focus(); },
     tdur: d => { TM.dur = +d.v * 60; tmSave(); render(); },
     alset: d => { if (d.k !== 'al' && d.k !== 'iv') return; TM[d.k] = d.v; tmSave(); render(); const b = $(`[data-act=alset][data-k="${d.k}"][data-v="${d.v}"]`); if (b) b.focus({ preventScroll: true }); },
     altest: () => { audio(); try { if (newAL()) strike(0); } catch (e) { /* 소리 없음 */ } if (!actx) toast('이 브라우저에서는 소리를 낼 수 없어요'); },
@@ -1626,17 +1769,17 @@
     tstart: () => {
       audio();
       const g = curG();
-      Object.assign(TM, { sid: rid('t_'), acc: 0, start: Date.now(), st: 'run', type: g.id, saved: null, date: today(), note: '', pid: '', inc: false, ci: g.steps.length ? 0 : null, focus: g.id === 'move' ? (TM.move ? '동작: ' + pz(TM.move).ko : '') : g.focus });
+      Object.assign(TM, { sid: rid('t_'), acc: 0, start: Date.now(), st: 'run', type: g.id, saved: null, date: today(), note: '', pid: '', inc: false, ci: g.pr || g.steps.length ? 0 : null, focus: g.id === 'move' ? (TM.move ? '동작: ' + pz(TM.move).ko : '') : g.focus });
       lastPh = ''; tmSave(); arm(true); render();
-      say([cwk() ? MED.weekIntro(TM.cw) : '', g.steps.length ? g.steps[0][1] : ''], false, false, TM.sb ? 3000 : 0);
+      say([cwk() ? MED.weekIntro(TM.cw) : '', (gst(g)[0] || [])[1]], false, false, TM.sb ? 3000 : 0);
     },
     tvr: d => { TM.vr = d.v; tmSave(); $$('[data-act=tvr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say(MED.SAY.rate, true); },
     tva: d => { audio(); TM.ar = d.v; tmSave(); $$('[data-act=tva]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); say(MED.SAY.rate, true); },
     // 안 들릴 때: 재생 방식을 바꿔 다시 들려줌
     tvway: () => { TM.vw = TM.vw === 'file' ? 'web' : 'file'; tmSave(); astale = true; A.tvtest(); },
-    tvagain: () => { audio(); const g = curG(), s = g.steps[Math.max(0, TM.ci || 0)]; if (s) say(s[1]); },
+    tvagain: () => { audio(); const s = gst(curG())[Math.max(0, TM.ci || 0)]; if (s) say(s[1]); },
     tvs: d => { shush(); TM.vm = d.v; tmSave(); audio(); render(); say(MED.SAY.rate, true); },
-    tvtest: () => { audio(); const g = curG(); say(g.steps.length ? g.steps[0][1] : MED.SAY.test, true); },
+    tvtest: () => { audio(); const s = gst(curG())[0]; say(s ? s[1] : MED.SAY.test, true); },
     tpause: () => { TM.acc = elapsed(); TM.st = 'pause'; hush(); tmSave(); clearInterval(tick); shush(); render(); },
     tresume: () => { audio(); TM.start = Date.now(); TM.st = 'run'; lastPh = ''; tmSave(); arm(); render(); },
     tstop: () => { TM.acc = elapsed(); TM.st = 'done'; hush(); TM.date = TM.date || today(); tmSave(); clearInterval(tick); cancelAnimationFrame(raf); shush(); render(); },
@@ -1647,9 +1790,9 @@
       const prev = (TM.saved && get('med', TM.saved)) || S.med.find(m => m.sid === TM.sid);
       const pid = TM.pid && S.yoga.some(y => y.id === TM.pid && y.date === TM.date) ? TM.pid : null;
       const r = Object.assign(prev ? { ...prev } : { id: rid('m_') }, { date: TM.date, type: TM.type, sec: Math.round(elapsed()), focus: tr(TM.focus), memo: tr(TM.note), practiceId: pid, inPractice: !!(pid && TM.inc), sid: TM.sid });
-      put('med', r); TM.saved = r.id; tmSave(); render(); toast(prev ? '명상 기록을 고쳤어요' : `${fdate(TM.date)}에 명상 기록을 저장했어요`);
+      put('med', r); TM.saved = r.id; tmSave(); render(); toast(prev ? `${mw(r)} 기록을 고쳤어요` : `${fdate(TM.date)}에 ${mw(r)} 기록을 저장했어요`);
     },
-    treset: () => { hush(); shush(); if (!TM.saved && TM.st === 'done' && elapsed() > 5) { ask('기록하지 않기', '이번 명상을 저장하지 않고 닫을까요?', '닫기', () => { Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); render(); }); return; } Object.assign(TM, { sid: null, acc: 0, st: 'idle', saved: null, ci: null, cq: null }); tmSave(); render(); },
+    treset: () => { hush(); shush(); if (!TM.saved && TM.st === 'done' && elapsed() > 5) { ask('기록하지 않기', `이번 ${curG().pr ? '수련' : '명상'}을 저장하지 않고 닫을까요?`, '닫기', () => { tmIdle(); render(); }); return; } tmIdle(); render(); },
     copyurl: async () => { try { await navigator.clipboard.writeText(APPURL); toast('주소를 복사했어요'); } catch (e) { toast('복사가 막혀 있어요. 주소를 직접 선택해 복사해 주세요'); } },
     sendmail: async () => {
       const m = tr($('#ac-mail').value); GT.mail = m;
@@ -1721,6 +1864,7 @@
   document.addEventListener('input', e => {
     const t = e.target, li = t.closest('.layer'), i = li ? +li.dataset.i : -1;
     if (t.id === 'aq') { U.aq = t.value; $('#agrid').innerHTML = gridHTML(poseList(U.atab, U.aq, U.asort), 'browse', null, U.aq); $('#atabs').innerHTML = tabsHTML(U.atab, U.asort, U.aq, 'a'); return; }
+    if (t.id === 'tq') { U.tq = t.value; $('#tlist').innerHTML = termsHTML(); return; }
     if (t.id === 'bq') { U.bq = t.value; const pos = t.selectionStart; render(); const n = $('#bq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) { /* 무시 */ } return; }
     if (t.dataset.pn) { setPN(t.dataset.pn, t.value); return; }
     if (t.dataset.tf) { TM[t.dataset.tf] = t.type === 'checkbox' ? t.checked : t.value; tmSave(); if (t.dataset.tf === 'voice') { if (t.checked) { audio(); say(MED.SAY.on, true); } else shush(); if (TM.st === 'idle' || TM.st === 'run' || TM.st === 'pause') render(); } if (t.dataset.tf === 'vn') { pickVoice(); say('이 목소리로 안내할게요.', true); } if (t.dataset.tf === 'tone' && t.checked) { audio(); note(440, 0.06, 0.45); } return; }

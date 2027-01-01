@@ -2,6 +2,7 @@
 const fs = require('fs'), path = require('path');
 global.window = {};
 eval(fs.readFileSync(path.join(__dirname, '../../meditation.js'), 'utf8'));
+eval(fs.readFileSync(path.join(__dirname, '../../pranayama.js'), 'utf8'));
 const M = window.MED;
 const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 const sino = n => { n = +n; const t = Math.floor(n / 10), o = n % 10; return (t ? (t > 1 ? D[t] : '') + '십' : '') + (o ? D[o] : ''); };
@@ -22,6 +23,6 @@ function spoken(s) {
     .replace(/\s+/g, ' ').replace(/ ,/g, ',').replace(/,+/g, ',').trim();
 }
 const seen = new Map();
-M.sayAll().forEach(t => { const k = M.sayKey(t); if (seen.has(k) && seen.get(k)[1] !== t) throw new Error('열쇠가 겹쳐요: ' + t); seen.set(k, [k, t, spoken(t)]); });
+[...M.sayAll(), ...window.PRA.sayAll()].forEach(t => { const k = M.sayKey(t); if (seen.has(k) && seen.get(k)[1] !== t) throw new Error('열쇠가 겹쳐요: ' + t); seen.set(k, [k, t, spoken(t)]); });
 module.exports = [...seen.values()];
 if (require.main === module) process.stdout.write(JSON.stringify(module.exports));

@@ -66,7 +66,7 @@ main { padding: 40px clamp(16px, 4vw, 56px) 96px; max-width: 1080px; width: 100%
   .top .more { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; color: var(--ink2) }
   main { padding: 20px 16px calc(100px + env(safe-area-inset-bottom)) }
   .bnav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: 1.16fr 1.16fr .92fr 1.34fr .8fr .8fr;
     background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line);
     padding: 6px max(6px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right));
   }
@@ -259,9 +259,8 @@ button.chip:hover { border-color: var(--ink2) }
 .sutra { margin-top: 14px; padding: 18px; display: grid; gap: 8px }
 .guide { background: var(--sky); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px }
 .guide h3 { font-size: 17px }
-.guide ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
-.guide li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; line-height: 1.6 }
-.guide li em { font-style: normal; font-weight: 600; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13.5px }
+.guide .steps { padding: 0; list-style: none; display: grid }
+.guide .steps li { display: grid }
 .guide p { line-height: 1.7 }
 .timer { margin-top: 14px; padding: 22px 18px; display: grid; justify-items: center; gap: 14px; text-align: center }
 .timer .disp { font-size: clamp(54px, 12vw, 80px); font-weight: 300; letter-spacing: .02em; font-variant-numeric: tabular-nums; line-height: 1 }
@@ -532,7 +531,7 @@ details.why .src1 { margin-bottom: 4px }
   .sync { font-size: 12px }
   .top .brand b { font-size: 16px }
   .top .more { font-size: 13px }
-  .bnav button { font-size: 11.5px }
+  .bnav button { font-size: 11px; letter-spacing: -.03em; white-space: nowrap }
   .head p { font-size: 13.5px }
   .btn { font-size: 14px }
   .btn.sm { font-size: 13px }
@@ -586,7 +585,6 @@ details.why .src1 { margin-bottom: 4px }
   .cc .sk { font-size: 11px }
   .cc h3 { font-size: 17px }
   .guide h3 { font-size: 16px }
-  .guide li em { font-size: 12.5px }
   .timer .disp { font-size: clamp(52px, 12vw, 78px) }
   .timer .sub { font-size: 13px }
   .panel .ph2 h2 { font-size: 16px }
@@ -679,3 +677,57 @@ details.why .src1 { margin-bottom: 4px }
 .seat span { font-size: 13px; line-height: 1.55; color: var(--ink2) }
 @media (max-width: 700px) { .seats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 details.why > .seats { gap: 8px }
+
+/* 프라나야마 */
+.prsafe, .prwarn, .prgo, .prhow { padding: 16px 18px }
+.prsafe { margin-bottom: 14px }
+.prsafe h2, .prwarn h2 { font-size: 16px; margin-bottom: 8px }
+.prsafe .hint { margin: 10px 0 6px }
+.prwarn { border-color: #e6cfc8; background: #fdf6f3 }
+.prwarn h2, .warntx { color: var(--warn) }
+.prseat { background: var(--card); border: 1px solid var(--line) }
+.prseat > p { margin-bottom: 12px }
+.msec + .prseat { margin-top: 22px }
+.msec > h2:has(+ .gpick), .msec > h2:has(+ .card) { margin-bottom: 10px }
+.gpick .prtag { font-style: normal; font-size: 12px; font-weight: 600; color: var(--warn) }
+.prback { margin: -6px 0 8px -10px }
+.prback svg { width: 16px; height: 16px }
+.prmean { line-height: 1.75; margin-bottom: 14px; max-width: 44em }
+.prgo { margin-top: 14px; display: grid; gap: 12px; justify-items: start }
+.prgo .fld { margin: 0 }
+.prbig { min-height: 54px; padding: 0 26px; font-size: 17px; width: min(360px, 100%) }
+.prset { display: grid; gap: 14px; width: 100%; border-top: 1px solid var(--line); padding-top: 14px }
+.prset .opts, .prset .vopts { justify-content: start; justify-items: start }
+.prsteps { margin: 0; padding-left: 2em; display: grid; gap: 10px; line-height: 1.75; max-width: 46em }
+.prsteps li { padding-left: 4px }
+.prsteps li::marker { color: var(--accent); font-weight: 600; font-size: 14px }
+.prh3 { margin: 22px 0 10px }
+.prh3:first-child { margin-top: 0 }
+.prnote { margin-top: 14px; font-size: 14px; line-height: 1.7; color: var(--ink2); max-width: 46em }
+.prwords { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 10px }
+.prwords button { text-align: left; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card) }
+.prwords button:hover { border-color: var(--ink2) }
+.prwords span { font-size: 13px; color: var(--ink2) }
+.prnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 30px }
+.prnav span { overflow: hidden; text-overflow: ellipsis }
+.guide .prsteps { font-size: 14.5px; padding-bottom: 6px }
+
+/* 용어 */
+.terms { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 0 28px }
+.tm { padding: 12px 0; border-bottom: 1px solid var(--line) }
+.tm dt b { font-size: 16px }
+.tm dt i { font-style: normal; font-size: 13.5px; color: var(--accent) }
+.tm dd { margin: 3px 0 0; font-size: 14.5px; line-height: 1.65; color: var(--ink2) }
+.tcount { display: flex; align-items: center; gap: 6px }
+.tsec { margin-top: 24px; scroll-margin-top: 64px }
+.tsec h2 { color: var(--mute); font-size: 15px }
+.letters { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 2px; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line) }
+.letters button { min-width: 36px; height: 38px; border-radius: 8px; font-weight: 600; font-size: 14.5px; color: var(--ink2) }
+.letters button:hover { background: #f1efe8 }
+@media (max-width: 860px) {
+  .letters { top: 60px; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 6px 12px; scrollbar-width: none }
+  .letters::-webkit-scrollbar { display: none }
+  .letters button { flex: 0 0 40px; height: 42px }
+  .tsec { scroll-margin-top: 128px }
+  .prwords { grid-template-columns: 1fr }
+}
