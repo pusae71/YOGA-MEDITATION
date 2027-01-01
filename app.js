@@ -1082,11 +1082,11 @@
     if (TM.st !== 'idle' && curG().pr) return `<div class="head"><div><h1>프라나야마</h1></div></div>${sessHTML()}`;
     const p = PRA.byNo(U.pr); if (p) return prDetail(p);
     const ms = S.med.filter(m => isPr(m.type)).sort(byDateDesc);
-    return `<div class="head"><div><h1>프라나야마</h1><p>『요가 디피카』 203–216번의 호흡법이에요. 누르면 순서를 읽고, 음성 안내에 맞춰 바로 해 볼 수 있어요.</p></div></div>
+    return `<div class="head"><div><h1>프라나야마</h1><p>『요가 디피카』에 나오는 호흡법이에요. 누르면 순서를 읽고, 음성 안내에 맞춰 바로 해 볼 수 있어요.</p></div></div>
       ${elseBusy(true)}
       <section class="card prsafe"><h2>시작하기 전에</h2>${ulist(PRA.RULES)}<p class="hint">여기까지는 책의 당부예요. 아래는 앱의 제안이에요.</p>${ulist(PRA.RULES2)}</section>
       <details class="why prseat"><summary>앉는 자세 보기</summary><p>책은 파드마아사나, 싣다아사나, 비라아사나 가운데 편한 자세로 앉으라고 해요.</p>${seatGrid()}</details>
-      ${PRA.GRP.map((t, i) => `<section class="msec"><h2>${t}</h2><div class="gpick">${PRA.P.filter(x => x.grp === i).map(x => `<button data-act="pr" data-v="${x.no}"><small>${x.no}</small><b>${esc(x.ko)}</b><span>${esc(x.line)}</span>${x.tag ? `<em class="prtag">${esc(x.tag)}</em>` : ''}</button>`).join('')}</div></section>`).join('')}
+      ${PRA.GRP.map((t, i) => `<section class="msec"><h2>${t}</h2><div class="gpick">${PRA.P.filter(x => x.grp === i).map(x => `<button data-act="pr" data-v="${x.no}"><b>${esc(x.ko)}</b><span>${esc(x.line)}</span>${x.tag ? `<em class="prtag">${esc(x.tag)}</em>` : ''}</button>`).join('')}</div></section>`).join('')}
       <section class="msec"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>내 기록</h2><button class="btn sm" data-act="newrec" data-kind="med" data-mtype="p203" data-date="${today()}">${IC.plus}직접 기록하기</button></div>
         <div class="list">${ms.slice(0, 20).map(m => mCard(m, true)).join('') || '<p class="empty">아직 기록이 없어요. 음성 안내를 마치면 여기와 수련 일지에 남길 수 있어요.</p>'}</div></section>`;
   }
@@ -1095,7 +1095,7 @@
     const g = prG(), i = PRA.P.indexOf(p), near = [PRA.P[i - 1], PRA.P[i + 1]];
     const all = JSON.stringify([p.how, p.warn, p.mean]), ws = PRA.WORDS.filter(([w]) => all.includes(w));
     return `<button class="btn ghost sm prback" data-act="go" data-v="pranayama">${IC.left}목록</button>
-      <div class="head"><div><h1>${esc(p.ko)}${p.alt ? ` <span class="mute">(${esc(p.alt)})</span>` : ''}</h1><p><i lang="sa-Latn">${esc(p.sk)}</i> · ${p.no}번 · 『요가 디피카』 ${p.page}쪽${p.tag ? ` · <b class="warntx">${esc(p.tag)}</b>` : ''}</p></div></div>
+      <div class="head"><div><h1>${esc(p.ko)}${p.alt ? ` <span class="mute">(${esc(p.alt)})</span>` : ''}</h1><p><i lang="sa-Latn">${esc(p.sk)}</i> · 『요가 디피카』 ${p.page}쪽${p.tag ? ` · <b class="warntx">${esc(p.tag)}</b>` : ''}</p></div></div>
       ${elseBusy(true)}
       <p class="prmean">${esc(p.mean)}</p>
       <section class="card prwarn" aria-label="주의"><h2>주의</h2>${ulist(p.warn)}</section>
@@ -1314,7 +1314,7 @@
         ['Iyengar Yoga UK, Asanas Level 1 목록', '아사나 목록 대조', 'https://iyengaryoga.org.uk/wp-content/uploads/2023/09/Asanas-Level-1.pdf'],
         ['Light on Yoga 항목 색인 (1979 Schocken 개정 문고판 기반)', '항목 번호와 자세 구별', 'https://yogaman101.com/loyi3.htm'],
         ['Yoga Sanskrit', '산스크리트어 표기 대조', 'https://yogasanskrit.org/?page_id=331'],
-        ['『요가 디피카』 549–574쪽 (203–216번)', '프라나야마의 순서, 뜻, 효과, 주의', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
+        ['『요가 디피카』 549–574쪽', '프라나야마의 순서, 뜻, 효과, 주의', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
         ['『요가 디피카』 635–662쪽 (용어 풀이)', '용어의 표제어와 뜻', 'https://books.google.com/books?id=-jBmEAAAQBAJ'],
         ['Light on Yoga 서론', '명상 개념(여덟 단계) 참고', 'https://www.everand.com/book/569326610/Light-on-Yoga-The-Definitive-Guide-to-Yoga-Practice'],
         ['파탄잘리 『요가 수트라』 해설 (Swami Jnaneshvara)', '3.1–3.2 다라나·디야나 해설의 바탕', 'https://swamij.com/pdf/yogasutrasinterpretive.pdf#page=36']

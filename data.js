@@ -240,7 +240,7 @@ const POSES = POSE_TABLE.split('\n').map(line => {
    파일을 못 불러오면 figures.js의 그림이 대신 나와요. */
 const POSE_DIR = 'asanas/v2/';
 // 한두 장만 바꿀 때: 새 이름(-2)으로 넣고 여기에 적어요
-const POSE_NEW = { 'LOY-012': 'LOY-012-2', 'LOY-041': 'LOY-041-2', 'LOY-063': 'LOY-063-2', 'LOY-072': 'LOY-072-2', 'LOY-093': 'LOY-093-2', 'LOY-106': 'LOY-106-2', 'LOY-110': 'LOY-110-2', 'LOY-146': 'LOY-146-2', 'LOY-164': 'LOY-164-2', 'LOY-176': 'LOY-176-2' };
+const POSE_NEW = Object.fromEntries('012 018 019 020 021 022 041 063 072 093 106 110 143 144 145 146 164 176'.split(' ').map(n => [`LOY-${n}`, `LOY-${n}-2`]));
 const poseFile = p => `${POSE_NEW[p.key] || p.key}.png`;
 const poseImg = p => POSE_DIR + poseFile(p);
 // 수리야 나마스카라 A·B와 우르드바 하스타사나는 이름이 들어간 그림이 따로 없음
