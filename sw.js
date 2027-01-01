@@ -1,11 +1,14 @@
 /* 오프라인용 캐시: 앱 파일은 네트워크 우선(매번 서버에 새 버전이 있는지 확인), 자세 그림과 안내 음성은 캐시 우선.
    배포 때 파일 주소에 ?v=버전 이 붙으므로 캐시에는 주소의 ? 앞부분으로 한 벌만 저장해요. */
 const V = 'yoga-v3';
+const ART = '/asanas/v2/'; // 지금 쓰는 그림 폴더(data.js의 POSE_DIR). 다른 폴더에서 받아 둔 예전 그림은 지움
 const CORE = ['./', 'index.html', 'style.css', 'config.js', 'supabase.min.js', 'cloud.js', 'pwa.js', 'data.js', 'posemeta.js', 'figures.js', 'meditation.js', 'pranayama.js', 'terms.js', 'voicelist.js', 'qrcode.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const key = u => { const x = new URL(u); return x.origin + x.pathname; };
 const keep = (r, res) => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(key(r.url), c)); } return res; };
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
+  .then(() => caches.open(V)).then(c => c.keys().then(rs => Promise.all(rs.filter(r => r.url.includes('/asanas/') && !r.url.includes(ART)).map(r => c.delete(r)))))
+  .then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);

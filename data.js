@@ -8,14 +8,14 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 004|Parivrtta Trikonasana|파리브리타 트리코나사나|아사나|회전 삼각 자세
 005|Utthita Parsvakonasana|웃티타 파르스바코나사나|아사나|뻗은 측각 자세
 006|Parivrtta Parsvakonasana|파리브리타 파르스바코나사나|아사나|회전 측각 자세
-007|Virabhadrasana I|비라바드라사나 1|아사나|전사 1,전사 1번
-008|Virabhadrasana II|비라바드라사나 2|아사나|전사 2,전사 2번
-009|Virabhadrasana III|비라바드라사나 3|아사나|전사 3,전사 3번
+007|Virabhadrasana I|비라바드라사나 Ⅰ|아사나|전사 1,전사 1번
+008|Virabhadrasana II|비라바드라사나 Ⅱ|아사나|전사 2,전사 2번
+009|Virabhadrasana III|비라바드라사나 Ⅲ|아사나|전사 3,전사 3번
 010|Ardha Chandrasana|아르다 찬드라사나|아사나|반달 자세
 011|Utthita Hasta Padangusthasana|웃티타 하스타 파당구스타사나|아사나|
 012|Parsvottanasana|파르스보타나사나|아사나|피라미드 자세
-013|Prasarita Padottanasana I|프라사리타 파도타나사나 1|아사나|프라사리타 파도타나사나 A,양손 바닥
-014|Prasarita Padottanasana II|프라사리타 파도타나사나 2|아사나|
+013|Prasarita Padottanasana I|프라사리타 파도타나사나 Ⅰ|아사나|프라사리타 파도타나사나 A,양손 바닥
+014|Prasarita Padottanasana II|프라사리타 파도타나사나 Ⅱ|아사나|
 015|Parighasana|파리가사나|아사나|빗장 자세
 016|Ustrasana|우스트라사나|아사나|낙타 자세
 017|Utkatasana|웃카타사나|아사나|의자 자세
@@ -32,7 +32,7 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 028|Parsva Dhanurasana|파르스바 다누라사나|아사나|옆 활 자세
 029|Chaturanga Dandasana|차투랑가 단다사나|아사나|네 팔다리 막대 자세,차투랑가
 030|Nakrasana|나크라사나|아사나|
-031|Bhujangasana I|부장가사나 1|아사나|코브라 1
+031|Bhujangasana I|부장가사나 Ⅰ|아사나|코브라 1
 032|Urdhva Mukha Svanasana|우르드바 무카 스바나사나|아사나|업독,위로 향한 개
 033|Adho Mukha Svanasana|아도 무카 스바나사나|아사나|다운독,아래로 향한 개,아도 무카 슈바나사나
 034|Paripurna Navasana|파리푸르나 나바사나|아사나|완전한 보트 자세,배 자세
@@ -50,8 +50,8 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 046|Shanmukhi Mudra|샨무키 무드라|무드라|산무키 무드라,Shanmukhi
 047|Parvatasana|파르바타사나|아사나|산 자세 변형,연꽃 좌법에서 양팔 올리기
 048|Tolasana|톨라사나|아사나|
-049|Simhasana I|심하사나 1|아사나|사자 자세 1
-050|Simhasana II|심하사나 2|아사나|사자 자세 2
+049|Simhasana I|심하사나 Ⅰ|아사나|사자 자세 1
+050|Simhasana II|심하사나 Ⅱ|아사나|사자 자세 2
 051|Matsyasana|마츠야사나|아사나|물고기 자세
 052|Kukkutasana|쿡쿠타사나|아사나|수탉 자세
 053|Garbha Pindasana|가르바 핀다사나|아사나|
@@ -65,20 +65,20 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 061|Ardha Baddha Padma Paschimottanasana|아르다 밧다 파드마 파스치모타나사나|아사나|
 062|Trianga Mukhaikapada Paschimottanasana|트리앙가 무카이카파다 파스치모타나사나|아사나|
 063|Krounchasana|크라운차사나|아사나|
-064|Marichyasana I|마리치아사나 1|아사나|
-065|Marichyasana II|마리치아사나 2|아사나|
+064|Marichyasana I|마리치아사나 Ⅰ|아사나|
+065|Marichyasana II|마리치아사나 Ⅱ|아사나|
 066|Upavistha Konasana|우파비스타 코나사나|아사나|앉아 다리 벌리기
 067|Paschimottanasana|파스치모타나사나|아사나|앉아 앞으로 굽히기,파스치모타나아사나
 068|Parivrtta Paschimottanasana|파리브리타 파스치모타나사나|아사나|
-069|Urdhva Mukha Paschimottanasana I|우르드바 무카 파스치모타나사나 1|아사나|
+069|Urdhva Mukha Paschimottanasana I|우르드바 무카 파스치모타나사나 Ⅰ|아사나|
 070|Ubhaya Padangusthasana|우바야 파당구스타사나|아사나|
-071|Urdhva Mukha Paschimottanasana II|우르드바 무카 파스치모타나사나 2|아사나|
+071|Urdhva Mukha Paschimottanasana II|우르드바 무카 파스치모타나사나 Ⅱ|아사나|
 072|Purvottanasana|푸르보타나사나|아사나|리버스 플랭크
 073|Akarna Dhanurasana|아카르나 다누라사나|아사나|
-074|Salamba Sirsasana I|살람바 시르샤사나 1|아사나|머리서기 1
+074|Salamba Sirsasana I|살람바 시르샤사나 Ⅰ|아사나|머리서기 1
 075|Urdhva Dandasana|우르드바 단다사나|아사나|
-076|Salamba Sirsasana II|살람바 시르샤사나 2|아사나|머리서기 2
-077|Salamba Sirsasana III|살람바 시르샤사나 3|아사나|머리서기 3
+076|Salamba Sirsasana II|살람바 시르샤사나 Ⅱ|아사나|머리서기 2
+077|Salamba Sirsasana III|살람바 시르샤사나 Ⅲ|아사나|머리서기 3
 078|Baddha Hasta Sirsasana|밧다 하스타 시르샤사나|아사나|
 079|Mukta Hasta Sirsasana|묵타 하스타 시르샤사나|아사나|
 080|Parsva Sirsasana|파르스바 시르샤사나|아사나|
@@ -88,10 +88,10 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 084|Urdhva Padmasana in Sirsasana|우르드바 파드마사나 인 시르샤사나|아사나|
 085|Parsva Urdhva Padmasana in Sirsasana|파르스바 우르드바 파드마사나 인 시르샤사나|아사나|
 086|Pindasana in Sirsasana|핀다사나 인 시르샤사나|아사나|
-087|Salamba Sarvangasana I|살람바 사르방가사나 1|아사나|어깨서기 1
-088|Salamba Sarvangasana II|살람바 사르방가사나 2|아사나|어깨서기 2
-089|Niralamba Sarvangasana I|니랄람바 사르방가사나 1|아사나|
-090|Niralamba Sarvangasana II|니랄람바 사르방가사나 2|아사나|
+087|Salamba Sarvangasana I|살람바 사르방가사나 Ⅰ|아사나|어깨서기 1
+088|Salamba Sarvangasana II|살람바 사르방가사나 Ⅱ|아사나|어깨서기 2
+089|Niralamba Sarvangasana I|니랄람바 사르방가사나 Ⅰ|아사나|
+090|Niralamba Sarvangasana II|니랄람바 사르방가사나 Ⅱ|아사나|
 091|Halasana|할라사나|아사나|쟁기 자세
 092|Karnapidasana|카르나피다사나|아사나|귀 압박 자세
 093|Supta Konasana|숩타 코나사나|아사나|
@@ -113,16 +113,16 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 109|Anantasana|아난타사나|아사나|
 110|Uttana Padasana|웃타나 파다사나|아사나|
 111|Setu Bandhasana|세투 반다사나|아사나|
-112|Bharadvajasana I|바라드바자사나 1|아사나|
-113|Bharadvajasana II|바라드바자사나 2|아사나|
-114|Marichyasana III|마리치아사나 3|아사나|
-115|Marichyasana IV|마리치아사나 4|아사나|
-116|Ardha Matsyendrasana I|아르다 마첸드라사나 1|아사나|
-117|Malasana I|말라사나 1|아사나|화환 자세 1
-118|Malasana II|말라사나 2|아사나|화환 자세 2
+112|Bharadvajasana I|바라드바자사나 Ⅰ|아사나|
+113|Bharadvajasana II|바라드바자사나 Ⅱ|아사나|
+114|Marichyasana III|마리치아사나 Ⅲ|아사나|
+115|Marichyasana IV|마리치아사나 Ⅳ|아사나|
+116|Ardha Matsyendrasana I|아르다 마첸드라사나 Ⅰ|아사나|
+117|Malasana I|말라사나 Ⅰ|아사나|화환 자세 1
+118|Malasana II|말라사나 Ⅱ|아사나|화환 자세 2
 119|Pasasana|파샤사나|아사나|올가미 자세
-120|Ardha Matsyendrasana II|아르다 마첸드라사나 2|아사나|
-121|Ardha Matsyendrasana III|아르다 마첸드라사나 3|아사나|
+120|Ardha Matsyendrasana II|아르다 마첸드라사나 Ⅱ|아사나|
+121|Ardha Matsyendrasana III|아르다 마첸드라사나 Ⅲ|아사나|
 122|Paripurna Matsyendrasana|파리푸르나 마첸드라사나|아사나|
 123|Astavakrasana|아슈타바크라사나|아사나|여덟 각도 자세
 124|Eka Hasta Bhujasana|에카 하스타 부자사나|아사나|
@@ -145,8 +145,8 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 141|Chakorasana|차코라사나|아사나|
 142|Durvasasana|두르바사사나|아사나|
 143|Ruchikasana|루치카사나|아사나|
-144|Viranchyasana I|비란치사나 1|아사나|
-145|Viranchyasana II|비란치사나 2|아사나|
+144|Viranchyasana I|비란치사나 Ⅰ|아사나|
+145|Viranchyasana II|비란치사나 Ⅱ|아사나|
 146|Yoganidrasana|요가니드라사나|아사나|요가 수면 자세
 147|Dvi Pada Sirsasana|드비 파다 시르샤사나|아사나|
 148|Tittibhasana|티티바사나|아사나|반딧불이 자세
@@ -160,41 +160,41 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 156|Galavasana|갈라바사나|아사나|
 157|Eka Pada Galavasana|에카 파다 갈라바사나|아사나|
 158|Dvi Pada Koundinyasana|드비 파다 카운디냐사나|아사나|
-159|Eka Pada Koundinyasana I|에카 파다 카운디냐사나 1|아사나|
-160|Eka Pada Koundinyasana II|에카 파다 카운디냐사나 2|아사나|
-161|Eka Pada Bakasana I|에카 파다 바카사나 1|아사나|
-162|Eka Pada Bakasana II|에카 파다 바카사나 2|아사나|
+159|Eka Pada Koundinyasana I|에카 파다 카운디냐사나 Ⅰ|아사나|
+160|Eka Pada Koundinyasana II|에카 파다 카운디냐사나 Ⅱ|아사나|
+161|Eka Pada Bakasana I|에카 파다 바카사나 Ⅰ|아사나|
+162|Eka Pada Bakasana II|에카 파다 바카사나 Ⅱ|아사나|
 163|Yogadandasana|요가단다사나|아사나|
 164|Supta Bhekasana|숩타 베카사나|아사나|
 165|Mulabandhasana|물라반다사나|아사나|
-166|Vamadevasana I|바마데바사나 1|아사나|
-167|Vamadevasana II|바마데바사나 2|아사나|
+166|Vamadevasana I|바마데바사나 Ⅰ|아사나|
+167|Vamadevasana II|바마데바사나 Ⅱ|아사나|
 168|Kandasana|칸다사나|아사나|
 169|Hanumanasana|하누만사나|아사나|앞뒤 다리 찢기,하누마나사나
 170|Samakonasana|사마코나사나|아사나|옆으로 다리 찢기
 171|Supta Trivikramasana|숩타 트리비크라마사나|아사나|
-172|Urdhva Dhanurasana I|우르드바 다누라사나 1|아사나|휠 자세,위로 향한 활
+172|Urdhva Dhanurasana I|우르드바 다누라사나 Ⅰ|아사나|휠 자세,위로 향한 활
 173|Viparita Chakrasana in Urdhva Dhanurasana|비파리타 차크라사나 인 우르드바 다누라사나|아사나|
 174|Eka Pada Urdhva Dhanurasana|에카 파다 우르드바 다누라사나|아사나|한 다리 휠
 175|Kapotasana|카포타사나|아사나|비둘기 자세
 176|Laghu Vajrasana|라구 바즈라사나|아사나|
 177|Dvi Pada Viparita Dandasana|드비 파다 비파리타 단다사나|아사나|
-178|Eka Pada Viparita Dandasana I|에카 파다 비파리타 단다사나 1|아사나|
-179|Eka Pada Viparita Dandasana II|에카 파다 비파리타 단다사나 2|아사나|
+178|Eka Pada Viparita Dandasana I|에카 파다 비파리타 단다사나 Ⅰ|아사나|
+179|Eka Pada Viparita Dandasana II|에카 파다 비파리타 단다사나 Ⅱ|아사나|
 180|Chakra Bandhasana|차크라 반다사나|아사나|
 181|Mandalasana|만달라사나|아사나|
-182|Vrschikasana I|브리슈치카사나 1|아사나|전갈 자세 1
-183|Vrschikasana II|브리슈치카사나 2|아사나|전갈 자세 2
-184|Eka Pada Rajakapotasana I|에카 파다 라자카포타사나 1|아사나|한 다리 왕비둘기 1
+182|Vrschikasana I|브리슈치카사나 Ⅰ|아사나|전갈 자세 1
+183|Vrschikasana II|브리슈치카사나 Ⅱ|아사나|전갈 자세 2
+184|Eka Pada Rajakapotasana I|에카 파다 라자카포타사나 Ⅰ|아사나|한 다리 왕비둘기 1
 185|Valakhilyasana|발라킬야사나|아사나|
-186|Eka Pada Rajakapotasana II|에카 파다 라자카포타사나 2|아사나|한 다리 왕비둘기 2
-187|Eka Pada Rajakapotasana III|에카 파다 라자카포타사나 3|아사나|한 다리 왕비둘기 3
-188|Eka Pada Rajakapotasana IV|에카 파다 라자카포타사나 4|아사나|한 다리 왕비둘기 4
-189|Bhujangasana II|부장가사나 2|아사나|코브라 2
+186|Eka Pada Rajakapotasana II|에카 파다 라자카포타사나 Ⅱ|아사나|한 다리 왕비둘기 2
+187|Eka Pada Rajakapotasana III|에카 파다 라자카포타사나 Ⅲ|아사나|한 다리 왕비둘기 3
+188|Eka Pada Rajakapotasana IV|에카 파다 라자카포타사나 Ⅳ|아사나|한 다리 왕비둘기 4
+189|Bhujangasana II|부장가사나 Ⅱ|아사나|코브라 2
 190|Rajakapotasana|라자카포타사나|아사나|왕비둘기 자세
 191|Padangustha Dhanurasana|파당구스타 다누라사나|아사나|
-192|Gherandasana I|게란다사나 1|아사나|
-193|Gherandasana II|게란다사나 2|아사나|
+192|Gherandasana I|게란다사나 Ⅰ|아사나|
+193|Gherandasana II|게란다사나 Ⅱ|아사나|
 194|Kapinjalasana|카핀잘라사나|아사나|
 195|Sirsa Padasana|시르샤 파다사나|아사나|
 196|Ganda Bherundasana|간다 베룬다사나|아사나|
@@ -225,26 +225,31 @@ const POSES = POSE_TABLE.split('\n').map(line => {
    ord는 번호순 목록에서의 자리(1.5면 001 다음). posemeta.js에도 같은 번호로 설명을 넣어 주세요. */
 [
   { key: 'ADD-001', n: 201, ord: 1.5, roman: 'Urdhva Hastasana', ko: '우르드바 하스타사나', aliases: ['우르드바하스타사나', '우르드바 하스타아사나', '위로 손 뻗기', '팔 들어 올린 산 자세', 'Urdhva Hasta Tadasana'] },
-  { key: 'ADD-004', img: 'ADD-004-2', n: 204, ord: 14.3, roman: 'Prasarita Padottanasana C', ko: '프라사리타 파도타나사나 C', sub: '등 뒤로 깍지', aliases: ['프라사리타 파도타나사나 씨', '등 뒤로 깍지', '넓은 다리 전굴'] },
-  { key: 'ADD-005', img: 'ADD-005-2', n: 205, ord: 14.6, roman: 'Prasarita Padottanasana D', ko: '프라사리타 파도타나사나 D', sub: '엄지발가락 잡기', aliases: ['프라사리타 파도타나사나 디', '엄지발가락 잡기', '넓은 다리 전굴'] },
-  { key: 'ADD-006', img: 'ADD-006-2', n: 206, ord: 42.5, roman: 'Balasana', ko: '발라사나', aliases: ['아기 자세', '아기자세', '아이 자세', '차일드 포즈', "Child's Pose"] },
+  { key: 'ADD-004', n: 204, ord: 14.3, roman: 'Prasarita Padottanasana C', ko: '프라사리타 파도타나사나 Ⅲ', sub: '아쉬탕가 C · 등 뒤 깍지', aliases: ['프라사리타 파도타나사나 3', 'Prasarita Padottanasana III', '프라사리타 파도타나사나 C', '프라사리타 파도타나사나 씨', '등 뒤로 깍지', '넓은 다리 전굴'] },
+  { key: 'ADD-005', n: 205, ord: 14.6, roman: 'Prasarita Padottanasana D', ko: '프라사리타 파도타나사나 Ⅳ', sub: '아쉬탕가 D · 양쪽 엄지발가락 잡기', aliases: ['프라사리타 파도타나사나 4', 'Prasarita Padottanasana IV', '프라사리타 파도타나사나 D', '프라사리타 파도타나사나 디', '엄지발가락 잡기', '넓은 다리 전굴'] },
+  { key: 'ADD-006', n: 206, ord: 42.5, roman: 'Balasana', ko: '발라사나', sub: '양팔을 몸 옆에 두는 변형', aliases: ['아기 자세', '아기자세', '아이 자세', '차일드 포즈', "Child's Pose"] },
   // 연속 동작: steps는 [자세, 호흡]. 처음과 끝은 번호 없이, 나머지는 그림의 번호(빈야사 순서)와 같음
   { key: 'ADD-002', n: 202, ord: .1, roman: 'Surya Namaskara A', ko: '수리야 나마스카라 A', aliases: ['태양 경배 A', '수르야 나마스카라 A', '수리야 나마스카라 에이', '아쉬탕가', 'Sun Salutation A'],
     steps: [['사마스티티', ''], ['우르드바 하스타사나', '들숨'], ['웃타나사나', '날숨'], ['아르다 웃타나사나', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨 · 5호흡'], ['아르다 웃타나사나', '들숨'], ['웃타나사나', '날숨'], ['우르드바 하스타사나', '들숨'], ['사마스티티', '날숨']] },
   { key: 'ADD-003', n: 203, ord: .2, roman: 'Surya Namaskara B', ko: '수리야 나마스카라 B', aliases: ['태양 경배 B', '수르야 나마스카라 B', '수리야 나마스카라 비', '아쉬탕가', 'Sun Salutation B'],
-    steps: [['사마스티티', ''], ['웃카타사나', '들숨'], ['웃타나사나', '날숨'], ['아르다 웃타나사나', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨'], ['비라바드라사나 1 · 오른발', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨'], ['비라바드라사나 1 · 왼발', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨 · 5호흡'], ['아르다 웃타나사나', '들숨'], ['웃타나사나', '날숨'], ['웃카타사나', '들숨'], ['사마스티티', '날숨']] }
+    steps: [['사마스티티', ''], ['웃카타사나', '들숨'], ['웃타나사나', '날숨'], ['아르다 웃타나사나', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨'], ['비라바드라사나 Ⅰ · 오른발', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨'], ['비라바드라사나 Ⅰ · 왼발', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨 · 5호흡'], ['아르다 웃타나사나', '들숨'], ['웃타나사나', '날숨'], ['웃카타사나', '들숨'], ['사마스티티', '날숨']] }
 ].forEach(x => POSES.push({ no: String(x.n), kind: '아사나', sub: '', extra: true, ...x }));
 
-/* 자세 그림: asanas/LOY-001.png – LOY-200.png (512×512, 흰 바탕). 항목 번호로만 연결합니다.
-   그림을 바꾸려면 같은 번호의 파일만 교체하면 됩니다. 파일을 못 불러오면 figures.js의 그림이 대신 나옵니다. */
-// img: 그림을 바꿀 때 쓰는 새 파일 이름. 폰은 받은 그림을 저장해 두고 쓰므로 이름이 같으면 옛 그림이 남음
-const poseImg = p => `asanas/${p.img || p.key}.png`;
+/* 자세 그림: asanas/v2/<key>.png (512×512, 글자 없음, 흰 바탕), 이름이 들어간 큰 그림: asanas/v2/card/<key>.png. 키로만 연결해요.
+   폰은 받은 그림을 저장해 두고 쓰므로 그림을 바꿀 때는 폴더를 v3처럼 새로 만들고 여기 POSE_DIR만 고쳐요(예전 폴더의 그림은 sw.js가 폰에서 지움).
+   파일을 못 불러오면 figures.js의 그림이 대신 나와요. */
+const POSE_DIR = 'asanas/v2/';
+const poseImg = p => `${POSE_DIR}${p.key}.png`;
+// 수리야 나마스카라 A·B와 우르드바 하스타사나는 이름이 들어간 그림이 따로 없음
+const poseCard = p => /^LOY-/.test(p.key) || ['ADD-004', 'ADD-005', 'ADD-006'].includes(p.key) ? `${POSE_DIR}card/${p.key}.png` : '';
 
 /* 먼저 검토할 그림: 번호와 확인할 점 */
 const POSE_REVIEW = {
   4: '회전 시 바닥에 닿는 손과 앞발의 관계',
   6: '비튼 몸통과 팔꿈치의 위치',
   11: '다리를 옆으로 든 변형과 책의 최종 자세 대조',
+  13: '손바닥과 발의 간격',
+  14: '등 뒤로 모은 손의 손가락 방향',
   19: '손바닥과 발바닥의 접촉',
   21: '들어 올린 다리의 각도',
   22: '반연꽃 다리와 등 뒤로 뻗는 팔',
@@ -260,7 +265,7 @@ const POSE_REVIEW = {
   48: '연꽃을 유지한 채 팔로 지지하는지 확인',
   49: '혀와 발의 위치',
   50: '팔 지지와 상체의 방향',
-  52: '팔이 다리 사이를 통과하는 위치',
+  52: '허벅지와 종아리 사이로 팔이 나오는 위치',
   53: '다리 사이로 나온 팔과 귀의 위치',
   54: '무릎으로 균형을 잡는 모습과 발의 방향',
   55: '등 뒤에서 엄지발가락을 잡는 손',
@@ -293,10 +298,10 @@ const POSE_REVIEW = {
   102: '다리 교차와 무릎의 위치',
   103: '연꽃을 유지한 다리와 감싼 팔',
   104: '양 무릎과 귀의 위치',
-  105: '어깨와 바닥의 접촉',
+  105: '시선과 바닥에 닿는 양쪽 어깨',
   107: '구르는 동작 중 한 장면',
   110: '머리 정수리와 팔의 방향',
-  111: '머리와 팔의 지지점',
+  111: '정수리와 발, 팔의 위치',
   112: '등 뒤 팔과 손의 연결',
   113: '반연꽃과 등 뒤 손의 위치',
   114: '무릎을 감싸는 팔',

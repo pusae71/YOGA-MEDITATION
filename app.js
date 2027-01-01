@@ -25,6 +25,9 @@
   const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
   const mon = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
   const norm = s => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[\s\-_.·,()'’"]/g, '');
+  /* 이름 끝의 로마 숫자를 숫자로: 비라바드라사나 Ⅱ = II = 2. 자세 목록과 검색어에 똑같이 써요 */
+  const ROM = { i: 1, ii: 2, iii: 3, iv: 4 };
+  const pnorm = s => norm(String(s ?? '').normalize('NFKC').replace(/([\s가-힣])(iv|i{1,3})(?=$|[\s|,·])/gi, (_, a, b) => a + ROM[b.toLowerCase()]));
   const fdur = sec => { sec = Math.round(+sec || 0); const m = Math.floor(sec / 60), s = sec % 60; return m && s ? `${m}분 ${s}초` : m ? `${m}분` : `${s}초`; };
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
   const tr = v => String(v ?? '').trim();
@@ -103,13 +106,26 @@
 
   /* ---------- 자세 ---------- */
   const PBY = {};
-  POSES.forEach(p => { PBY[p.key] = p; p.hay = norm([p.no, p.n, p.roman, p.ko, ...p.aliases].join('|')); });
+  POSES.forEach(p => { PBY[p.key] = p; const t = [p.no, p.n, p.roman, p.ko, ...p.aliases].join('|'); p.hay = norm(t) + '|' + pnorm(t); });
   function pz(key) {
     if (PBY[key]) return PBY[key];
     const c = get('custom', key);
     if (c && c.link && PBY[c.link]) return PBY[c.link];
-    if (c) return { key: c.id, ko: c.ko, roman: c.roman || '', aliases: [], kind: '내 자세', custom: true, no: '', sub: '', hay: norm([c.ko, c.roman].join('|')) };
+    if (c) return { key: c.id, ko: c.ko, roman: c.roman || '', aliases: [], kind: '내 자세', custom: true, no: '', sub: '', hay: norm([c.ko, c.roman].join('|')) + '|' + pnorm([c.ko, c.roman].join('|')) };
     return { key, ko: '목록에 없는 자세', roman: String(key), aliases: [], kind: '내 자세', custom: true, missing: true, no: '', sub: '', hay: '' };
+  }
+  /* 그림 저장: 폰에서는 공유 창의 ‘이미지 저장’, PC에서는 파일로 내려받기 */
+  async function saveCard(p) {
+    const name = `${p.ko}.png`;
+    try {
+      const res = await fetch(poseCard(p) || poseImg(p)); if (!res.ok) throw 0;
+      const b = await res.blob(), f = new File([b], name, { type: 'image/png' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('그림을 내려받았어요');
+    } catch (e) { toast('그림을 저장하지 못했어요. 그림을 길게 눌러 저장해 보세요'); }
   }
   const canon = key => { const c = get('custom', key); return c && c.link && PBY[c.link] ? c.link : key; };
   const allP = () => POSES.concat(S.custom.filter(c => !(c.link && PBY[c.link])).map(c => pz(c.id)));
@@ -130,9 +146,9 @@
   }
   const favKeys = () => Object.keys(S.fav).filter(isFav);
   function poseList(tab, q, sort) {
-    const nq = norm(q);
+    const nq = pnorm(q);
     let list = nq ? allP() : tab === 'recent' ? recentKeys().map(pz) : tab === 'fav' ? favKeys().map(pz) : allP();
-    if (nq) { const lk = {}; S.custom.forEach(c => { if (c.link) lk[c.link] = (lk[c.link] || '') + '|' + norm(c.ko); }); list = list.filter(p => ((p.hay || '') + (lk[p.key] || '')).includes(nq)); }
+    if (nq) { const lk = {}; S.custom.forEach(c => { if (c.link) lk[c.link] = (lk[c.link] || '') + '|' + norm(c.ko) + '|' + pnorm(c.ko); }); list = list.filter(p => ((p.hay || '') + (lk[p.key] || '')).includes(nq)); }
     const n = p => p.ord || p.n || 9999;
     if (sort === 'abc') return [...list].sort((a, b) => a.ko.localeCompare(b.ko, 'ko') || n(a) - n(b));
     if (sort === 'recent' && tab === 'recent' && !nq) return list;
@@ -248,7 +264,7 @@
   }
   function gridHTML(list, mode, orderOf, q) {
     const nq = tr(q);
-    const exact = nq && allP().some(p => [p.ko, p.roman, ...(p.aliases || [])].some(x => norm(x) === norm(nq)));
+    const exact = nq && allP().some(p => [p.ko, p.roman, ...(p.aliases || [])].some(x => pnorm(x) === pnorm(nq)));
     const add = nq && !exact ? `<button class="card empty" data-act="addcustom" data-name="${esc(nq)}" style="text-align:center">‘${esc(nq)}’ 이름으로 내 자세 추가<br><span class="small mute">다음에도 목록에서 고를 수 있어요</span></button>` : '';
     if (!list.length) return `${nq ? `<p class="empty" style="grid-column:1/-1">‘${esc(nq)}’와 맞는 자세가 없어요.</p>` : `<p class="empty" style="grid-column:1/-1">아직 여기에 담긴 자세가 없어요.</p>`}${add}`;
     return list.map(p => card(p, mode, orderOf ? orderOf(p.key) : null)).join('') + add;
@@ -1197,7 +1213,7 @@
       const plate = (p.aliases || []).filter(a => /^도판 /.test(a));
       const aliases = (p.aliases || []).filter(a => !/^도판 /.test(a));
       const inPick = L.some(x => x.t === 'rec' || x.t === 'note');
-      const body = `<div class="pd"><div class="big">${p.n ? img(p, true) : '<span class="ph" role="img" aria-label="그림 없음">내가 추가한 자세라 그림이 없어요</span>'}</div>
+      const body = `<div class="pd"><div class="big">${p.n ? `<button class="bigb" data-act="posecard" data-key="${esc(k)}" aria-label="${esc(p.ko)} 그림 크게 보고 저장하기">${img(p, true)}<span class="ic zoom" aria-hidden="true">${IC.zoom}</span></button>` : '<span class="ph" role="img" aria-label="그림 없음">내가 추가한 자세라 그림이 없어요</span>'}</div>
         <div class="nm"><span class="small mute">${p.custom ? '내가 추가한 자세' : p.steps ? '연속 동작 · 기록에는 한 장으로 들어가요' : p.extra ? '추가 자세 · Light on Yoga에 따로 번호가 없어요' : `Light on Yoga 항목 ${p.no}${plate.length ? ' · ' + esc(plate.join(', ')) : ''}`}</span>
           <h3>${esc(p.ko)}</h3>${p.roman ? `<span>${esc(p.roman)}</span>` : ''}
           ${p.mv ? `<div class="mvtags"><span class="small mute">움직임</span>${p.mv.map((m, j) => `<span class="tag${j ? '' : ' lime'}">${esc(m)}</span>`).join('')}</div>` : ''}
@@ -1218,6 +1234,12 @@
           <div class="fld"><label for="c-link">기본 목록 항목과 연결 <small>(예: 033)</small></label><input type="text" id="c-link" inputmode="numeric" placeholder="001–200 중 같은 자세의 번호"></div><p class="hint">예전에 직접 추가한 자세가 기본 목록의 자세와 같다면 번호를 적어 연결하세요. 일지와 메모는 그대로 남고, 같은 이름이라도 자동으로 합치지 않아요.</p>
           <div class="row"><button class="btn sm" data-act="clink" data-key="${esc(k)}">연결</button><button class="btn sm ghost warn" data-act="cdel" data-key="${esc(k)}">내 자세 삭제</button></div></section>` : ''}`;
       return { title: p.custom ? '내 자세' : p.extra ? esc(p.ko) : `${p.no} ${esc(p.ko)}`, body };
+    },
+    /* 그림 크게 보기: 이름이 들어간 그림을 보여 주고 저장해요 */
+    posecard(l) {
+      const p = pz(l.d.key), src = poseCard(p) || poseImg(p);
+      return { title: esc(p.ko), body: `<div class="cardv"><img src="${esc(src)}" alt="${flabel(p)}" decoding="async"></div>${POSE_REVIEW[p.n] ? `<p class="small mute" style="text-align:center">그림에서 확인할 점: ${esc(POSE_REVIEW[p.n])}</p>` : ''}`,
+        foot: `<button class="btn ghost" data-act="close">닫기</button><button class="btn pri" data-act="savecard" data-key="${esc(p.key)}">그림 저장</button>` };
     },
     bookpick() {
       const body = `<div class="box"><h3>새 책 서가에 올리기</h3>${bookFields({}, 'nb')}</div>
@@ -1314,7 +1336,7 @@
           <li>색인 번호는 Light on Yoga의 항목 번호예요. 도판 번호, 페이지, 난이도와는 별개예요. 내 판본의 페이지나 사진 번호는 직접 확인한 경우에만 메모에 적어 주세요.</li>
           <li>한글 이름은 검색용 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요.</li>
           <li>046 샨무키 무드라와 058 마하 무드라는 무드라로 표시하고 명상 세션으로 따로 세지 않아요. 082와 135는 둘 다 Eka Pada Sirsasana이며 부제와 그림으로 구별해요. 200 샤바사나는 이완 자세로 기록해요.</li>
-          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나, 프라사리타 파도타나사나 C·D, 발라사나, 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
+          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나, 프라사리타 파도타나사나 Ⅲ·Ⅳ(아쉬탕가 C·D), 발라사나, 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
           <li>프라나야마의 순서는 책의 번호를 그대로 따라 빠짐없이 옮기되 앱의 말로 풀어 썼고, 뜻·효과·주의는 짧게 줄였어요. 효과는 책이 말하는 것이며 의학적으로 확인된 내용이 아니에요. 음성 안내의 초와 횟수 가운데 책에 없는 것은 앱이 정했어요.</li>
           <li>용어의 뜻도 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이에요. 직접 인용이 아니에요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
@@ -1651,6 +1673,8 @@
       toast(on ? '즐겨찾기에 넣었어요' : '즐겨찾기에서 뺐어요');
     },
     pose: d => openL('pose', { key: canon(d.key) }),
+    posecard: d => openL('posecard', { key: d.key }),
+    savecard: d => saveCard(pz(d.key)),
     addtoday: d => leave(() => openRec({ date: today(), poses: [d.key] })),
     crename: (d, i) => { const c = get('custom', d.key), v = tr($('#c-name', layerEl(i)).value); if (c && v) { put('custom', { ...c, ko: v }); redraw(i); render(); toast('이름을 바꿨어요'); } },
     clink: (d, i) => {

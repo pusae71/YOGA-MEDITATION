@@ -3,7 +3,7 @@
 요가 수련 일지 · 명상 타이머 · 독서 노트 웹앱. PC와 휴대폰에서 같은 메일로 로그인하면 기록이 실시간으로 동기화돼요.
 
 ## 구성
-- `index.html`, `style.css`, `app.js`, `data.js`, `figures.js`, `meditation.js`, `pranayama.js`, `terms.js`, `qrcode.js`, `asanas/` — 앱 본체
+- `index.html`, `style.css`, `app.js`, `data.js`, `figures.js`, `meditation.js`, `pranayama.js`, `terms.js`, `qrcode.js`, `asanas/v2/`(자세 그림, `card/`는 이름이 들어간 큰 그림) — 앱 본체
 - `pranayama.js` — 『요가 디피카』 203–216번 호흡법의 순서와 음성 안내(숨마다 나오는 구령, 시간표)
 - `terms.js` — 『요가 디피카』 용어 풀이 표제어와 짧은 뜻. 한글, 로마자(점·줄 없이도), 뜻으로 찾음
 - `voice/`, `voicelist.js` — 명상 단계, 48주 과정, 프라나야마를 읽어 주는 음성 파일과 그 목록(아래 ‘안내 음성’)
