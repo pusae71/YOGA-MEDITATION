@@ -666,3 +666,7 @@ details.why .src1 { margin-bottom: 4px }
 .chip.go .play { width: 20px; height: 20px }
 .chip.go .play::before { margin-left: 2px; border-left-width: 7px; border-block-width: 4px }
 .gohint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px }
+.steps1 { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px }
+.steps1 li { display: flex; gap: 8px; align-items: baseline }
+.steps1 i { font-style: normal; min-width: 20px; text-align: right; color: var(--mute) }
+.steps1 small { color: var(--mute) }

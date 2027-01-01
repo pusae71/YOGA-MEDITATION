@@ -120,7 +120,7 @@
   }, true);
   const fig = p => p.n ? img(p)
     : `<span class="ph" role="img" aria-label="${esc(p.ko)}: 내가 추가한 자세">내가 추가한 자세</span>`;
-  const plabel = p => p.custom ? '내 자세' : p.extra ? '추가 자세' : `LOY ${p.no}`;
+  const plabel = p => p.custom ? '내 자세' : p.steps ? '연속 동작' : p.extra ? '추가 자세' : `LOY ${p.no}`;
   function recentKeys() {
     const seen = new Set(), out = [];
     [...S.yoga].sort(byDateDesc).forEach(r => (r.poses || []).forEach(x => { const k = canon(x.k); if (!seen.has(k)) { seen.add(k); out.push(k); } }));
@@ -1069,10 +1069,11 @@
       const aliases = (p.aliases || []).filter(a => !/^도판 /.test(a));
       const inPick = L.some(x => x.t === 'rec' || x.t === 'note');
       const body = `<div class="pd"><div class="big">${p.n ? img(p, true) : '<span class="ph" role="img" aria-label="그림 없음">내가 추가한 자세라 그림이 없어요</span>'}</div>
-        <div class="nm"><span class="small mute">${p.custom ? '내가 추가한 자세' : p.extra ? '추가 자세 · Light on Yoga에 따로 번호가 없어요' : `Light on Yoga 항목 ${p.no}${plate.length ? ' · ' + esc(plate.join(', ')) : ''}`}</span>
+        <div class="nm"><span class="small mute">${p.custom ? '내가 추가한 자세' : p.steps ? '연속 동작 · 기록에는 한 장으로 들어가요' : p.extra ? '추가 자세 · Light on Yoga에 따로 번호가 없어요' : `Light on Yoga 항목 ${p.no}${plate.length ? ' · ' + esc(plate.join(', ')) : ''}`}</span>
           <h3>${esc(p.ko)}</h3>${p.roman ? `<span>${esc(p.roman)}</span>` : ''}
           ${p.mv ? `<div class="mvtags"><span class="small mute">움직임</span>${p.mv.map((m, j) => `<span class="tag${j ? '' : ' lime'}">${esc(m)}</span>`).join('')}</div>` : ''}
           ${p.desc ? `<p class="pdesc">${esc(p.desc)}</p>` : ''}
+          ${p.steps ? `<ul class="steps1">${p.steps.map(([s, b], j) => `<li><i>${j && j < p.steps.length - 1 ? j : '·'}</i><span>${esc(s)}</span>${b ? `<small>${esc(b)}</small>` : ''}</li>`).join('')}</ul>` : ''}
           <div class="row">${p.kind === '무드라' ? '<span class="tag">무드라</span>' : ''}${k === 'LOY-200' ? '<span class="tag">이완 자세</span>' : ''}${POSE_REVIEW[p.n] ? '<span class="tag">검토할 그림</span>' : ''}</div>
           ${POSE_REVIEW[p.n] ? `<p class="small mute">그림에서 확인할 점: ${esc(POSE_REVIEW[p.n])}</p>` : ''}
           ${p.sub ? `<p>${esc(p.sub)}</p>` : ''}
@@ -1182,7 +1183,7 @@
           <li>색인 번호는 Light on Yoga의 항목 번호예요. 도판 번호, 페이지, 난이도와는 별개예요. 내 판본의 페이지나 사진 번호는 직접 확인한 경우에만 메모에 적어 주세요.</li>
           <li>한글 이름은 검색용 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요.</li>
           <li>046 샨무키 무드라와 058 마하 무드라는 무드라로 표시하고 명상 세션으로 따로 세지 않아요. 082와 135는 둘 다 Eka Pada Sirsasana이며 부제와 그림으로 구별해요. 200 샤바사나는 이완 자세로 기록해요.</li>
-          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나는 번호가 없어 추가 자세로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
+          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나와 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
           <li>명상 가이드 문구는 위 경전 번역과 연구, 현대 마음챙김 안내를 참고해 앱을 위해 새로 쓴 안내예요. 경전 요약은 영어 번역을 바탕으로 풀어 쓴 것이라 직접 인용이 아니고, 절 번호는 번역본마다 조금 다를 수 있어요. 『요가 디피카』의 시간표나 명상법 목록도 아니에요.</li>
           <li>‘48주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, 마음챙김 프로그램의 8주 형식, 집중에서 열린 알아차림과 마음 가꾸기로 넓혀 가는 순서(Lutz 외 2008, Dahl 외 2015), 『요가 수트라』의 여덟 단계와 네 마음가짐, 『사티파타나 경』의 네 가지 알아차림을 바탕으로 앱이 짠 과정이에요. 1–8주는 처음의 8주 과정 그대로예요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
