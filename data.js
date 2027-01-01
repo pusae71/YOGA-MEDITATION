@@ -14,7 +14,7 @@ const POSE_TABLE = `001|Tadasana|타다사나|아사나|산 자세,사마스티�
 010|Ardha Chandrasana|아르다 찬드라사나|아사나|반달 자세
 011|Utthita Hasta Padangusthasana|웃티타 하스타 파당구스타사나|아사나|
 012|Parsvottanasana|파르스보타나사나|아사나|피라미드 자세
-013|Prasarita Padottanasana I|프라사리타 파도타나사나 1|아사나|
+013|Prasarita Padottanasana I|프라사리타 파도타나사나 1|아사나|프라사리타 파도타나사나 A,양손 바닥
 014|Prasarita Padottanasana II|프라사리타 파도타나사나 2|아사나|
 015|Parighasana|파리가사나|아사나|빗장 자세
 016|Ustrasana|우스트라사나|아사나|낙타 자세
@@ -225,6 +225,8 @@ const POSES = POSE_TABLE.split('\n').map(line => {
    ord는 번호순 목록에서의 자리(1.5면 001 다음). posemeta.js에도 같은 번호로 설명을 넣어 주세요. */
 [
   { key: 'ADD-001', n: 201, ord: 1.5, roman: 'Urdhva Hastasana', ko: '우르드바 하스타사나', aliases: ['우르드바하스타사나', '우르드바 하스타아사나', '위로 손 뻗기', '팔 들어 올린 산 자세', 'Urdhva Hasta Tadasana'] },
+  { key: 'ADD-004', n: 204, ord: 14.3, roman: 'Prasarita Padottanasana C', ko: '프라사리타 파도타나사나 C', sub: '등 뒤로 깍지', aliases: ['프라사리타 파도타나사나 씨', '등 뒤로 깍지', '넓은 다리 전굴'] },
+  { key: 'ADD-005', n: 205, ord: 14.6, roman: 'Prasarita Padottanasana D', ko: '프라사리타 파도타나사나 D', sub: '엄지발가락 잡기', aliases: ['프라사리타 파도타나사나 디', '엄지발가락 잡기', '넓은 다리 전굴'] },
   // 연속 동작: steps는 [자세, 호흡]. 처음과 끝은 번호 없이, 나머지는 그림의 번호(빈야사 순서)와 같음
   { key: 'ADD-002', n: 202, ord: .1, roman: 'Surya Namaskara A', ko: '수리야 나마스카라 A', aliases: ['태양 경배 A', '수르야 나마스카라 A', '수리야 나마스카라 에이', '아쉬탕가', 'Sun Salutation A'],
     steps: [['사마스티티', ''], ['우르드바 하스타사나', '들숨'], ['웃타나사나', '날숨'], ['아르다 웃타나사나', '들숨'], ['차투랑가 단다사나', '날숨'], ['우르드바 무카 스바나사나', '들숨'], ['아도 무카 스바나사나', '날숨 · 5호흡'], ['아르다 웃타나사나', '들숨'], ['웃타나사나', '날숨'], ['우르드바 하스타사나', '들숨'], ['사마스티티', '날숨']] },
