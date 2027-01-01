@@ -221,6 +221,11 @@ const POSES = POSE_TABLE.split('\n').map(line => {
     sub: POSE_SUB[n] || ''
   };
 });
+/* 추가 자세: Light on Yoga의 001–200에 따로 번호가 없는 자세. 번호(201부터)는 앱 안에서만 쓰고 화면에는 ‘추가’로 보여 줌.
+   ord는 번호순 목록에서의 자리(1.5면 001 다음). posemeta.js에도 같은 번호로 설명을 넣어 주세요. */
+[
+  { key: 'ADD-001', n: 201, ord: 1.5, roman: 'Urdhva Hastasana', ko: '우르드바 하스타사나', aliases: ['우르드바하스타사나', '우르드바 하스타아사나', '위로 손 뻗기', '팔 들어 올린 산 자세', 'Urdhva Hasta Tadasana'] }
+].forEach(x => POSES.push({ no: String(x.n), kind: '아사나', sub: '', extra: true, ...x }));
 
 /* 자세 그림: asanas/LOY-001.png – LOY-200.png (512×512, 흰 바탕). 항목 번호로만 연결합니다.
    그림을 바꾸려면 같은 번호의 파일만 교체하면 됩니다. 파일을 못 불러오면 figures.js의 그림이 대신 나옵니다. */
