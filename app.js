@@ -535,11 +535,18 @@
   const longMin = w => w.long.seq.reduce((a, s) => a + s[1], 0);
   const lifeP = w => w.life ? `<p class="clife"><b>이번 주 일상 연습</b> ${esc(w.life)}</p>` : '';
   const safeP = w => w.safe ? `<p class="csafe"><b>안전하게</b> ${esc(w.safe)}</p>` : '';
+  // 교재와 논문: 책은 수행 관점, 연구는 근거와 한계를 따로 읽어요.
+  const studyP = (n, w) => !w.study ? '' : `<section class="lr" aria-label="이번 주 읽기 자료"><div class="lh"><span class="tag lime">읽기 자료</span><b>교재 · 연구 논문</b></div><p class="small mute">책의 판본·소개는 출판사 링크, 논문은 초록·원문 링크예요. 같은 자료는 주제에 맞춰 다시 읽어요.</p>
+      <p><b>교재</b> ${w.study.books.map(refA).join(' · ')}</p><p>${esc(w.study.read)}</p>
+      <p><b>연구 논문</b> ${refA(w.study.paper)}</p><p>${esc(w.study.evidence)}</p>
+      <p><b>짧은 생활 수련</b> ${esc(w.study.daily[2])}</p><div class="plans">${goChip(n, [w.study.daily[0], w.study.daily[1], '생활 수련 · 짧게'])}</div><p class="small mute">오늘 불안하거나 멍해지거나 어지러우면 눈을 뜨고 몸이 닿는 감각을 느끼며 중단해도 괜찮아요.</p></section>`;
+  const readingShelf = C => !C.library ? '' : `<details class="why cbasis"><summary>기본 교재 서가 · 9권</summary><p>${esc(C.readingIntro)}</p>${C.library.map(k => `<div class="lr"><p><b>${refA(k)}</b></p><p class="small mute">${esc(MED.R[k][1])}</p></div>`).join('')}<p class="hint">판본별 쪽수는 다르므로 소장한 책의 관련 주제를 직접 찾아 읽어요. 책 전문·본문 발췌는 앱에 넣지 않았어요. 한국어판을 찾을 때: <a href="https://www.bulkwang.co.kr/news/articleView.html?idxno=37200" target="_blank" rel="noopener noreferrer">『틱낫한 명상』(불광출판사)</a>, <a href="https://www.daejeon.go.kr/hanbatlibrary/searchDetail.do?ctrl=000003112338&amp;lang=kor&amp;loca=H0000001&amp;marcType=m&amp;siteCodeGubun=home&amp;sysDiv=TOT" target="_blank" rel="noopener noreferrer">『마음챙김 명상과 자기치유』(학지사·도서관 서지)</a>.</p></details>`;
+
   function weekBody(n) {
     const w = CWK(n);
-    return `<p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-      <p class="small mute">연습을 누르면 바로 안내가 시작돼요.</p><div class="plans">${w.plan.map((s, i) => goChip(n, s, w.seq ? 'p' + i : '')).join('')}${(w.opt || []).map(s => goChip(n, s)).join('')}</div>
-      ${lifeP(w)}${w.long ? `<p><b>${esc(w.long.t)} ${longMin(w)}분</b>${w.long.note ? ` · ${esc(w.long.note)}` : ' · 차례로'}</p><div class="plans">${w.long.seq.map((s, i) => goChip(n, s, 'l' + i)).join('')}</div>` : ''}
+    return `<p><b>이번 주 목표</b> ${esc(w.goal)}</p>${studyP(n,w)}
+      <p class="small mute">기존 확장 연습 · 선택 사항. 연습을 누르면 바로 안내가 시작돼요.</p><div class="plans">${w.plan.map((s, i) => goChip(n, s, w.seq ? 'p' + i : '')).join('')}${(w.opt || []).map(s => goChip(n, s)).join('')}</div>
+      ${lifeP(w)}${w.long ? `<p><b>선택 심화 · ${esc(w.long.t)} ${longMin(w)}분</b>${w.long.note ? ` · ${esc(w.long.note)}` : ' · 차례로'}</p><div class="plans">${w.long.seq.map((s, i) => goChip(n, s, 'l' + i)).join('')}</div><p class="small mute">긴 수련은 필요하지 않아요. 집중 수행은 지도자와 상의하고, 짧은 생활 수련을 선택해도 돼요.</p>` : ''}
       <p>${esc(w.why)}</p><p class="src1">출처 ${w.refs.map(refA).join(' · ')}</p>${safeP(w)}`;
   }
   function weekCard(c, n) {
@@ -566,11 +573,11 @@
     const basis = `<details class="why cbasis"><summary>이 과정은 어떻게 짰나요 · 근거</summary>${C.basis.map(([h, t, ids]) => `<div><b>${h}</b><p>${esc(t)}</p><p class="src1">출처 ${[].concat(ids).map(refA).join(' · ')}</p></div>`).join('')}<p class="hint">${esc(C.note)}</p></details>`;
     if (!c) return `<div class="card cintro"><h2>${N}주 명상 과정</h2><p>${esc(C.intro)}</p>
         <div class="row cstartd"><label for="cstart-d" class="small mute">1주차 시작일</label><input type="date" id="cstart-d" value="${today()}"><button class="btn pri" data-act="cstart" data-pick="1">이날부터 시작</button></div>
-        <p class="small mute">이미 지난 날짜를 고르면 그날부터 지금까지 지난 주를 건너 오늘이 속한 주차부터 이어져요. 명상을 해 본 적이 있다면 아래에서 원하는 단계나 주차부터 시작해도 돼요.</p>${basis}</div>
+        <p class="small mute">이미 지난 날짜를 고르면 그날부터 지금까지 지난 주를 건너 오늘이 속한 주차부터 이어져요. 명상을 해 본 적이 있다면 아래에서 원하는 단계나 주차부터 시작해도 돼요.</p>${basis}${readingShelf(C)}</div>
       <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(null)}`;
     if (old8(c)) return `<div class="card cintro"><span class="tag lime">${fdate(c.done.d)} 1단계 마침</span><h2>8주 과정을 마쳤어요</h2>
         <p>명상 과정이 ${N}주로 늘었어요. 마친 8주는 1단계가 되었고, 이어서 2단계 9주차부터 시작할 수 있어요. 지금까지의 기록과 돌아보기는 그대로 남아요.</p>
-        <div class="row"><button class="btn pri" data-act="ccont">9주차부터 이어 가기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div>${basis}</div>
+        <div class="row"><button class="btn pri" data-act="ccont">9주차부터 이어 가기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div>${basis}${readingShelf(C)}</div>
       <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(c)}`;
     if (c.done) {
       const tot = C.weeks.map((w, i) => c.hist[i + 1] ? weekStat(c, i + 1) : { n: 0, sec: 0 });
@@ -578,19 +585,19 @@
         <p>${(T => T ? `과정 동안 명상 ${T}번, 모두 ${fdur(tot.reduce((a, s) => a + s.sec, 0))}를 기록했어요.` : '과정 기간에 남긴 명상 기록은 없어요.')(tot.reduce((a, s) => a + s.n, 0))} 주차마다 남긴 돌아보기는 아래 각 주를 펼치면 볼 수 있어요.</p>
         <p class="hint">47주차에 짠 나만의 일과를 ‘명상하기’에서 이어 가 보세요. 과정은 언제든 처음부터, 또는 원하는 단계부터 다시 할 수 있어요.</p>
         <div class="row"><button class="btn" data-act="cstart">처음부터 다시 하기</button><button class="btn ghost" data-act="cstop">과정 닫기</button></div></div>
-      <h2 class="ch2">주차별 기록</h2>${weekList(c)}`;
+      ${readingShelf(C)}<h2 class="ch2">주차별 기록</h2>${weekList(c)}`;
     }
     const n = c.week, w = CWK(n), ph = PH(n), nph = n === ph.to && n < N ? PH(n + 1) : null, st = weekStat(c, n), key = cwKey(c, n);
     return `<div class="card cnow">
         <div class="lh"><span class="tag lime">${n}주차 · ${n} / ${N}</span><span class="small mute">${ph.n}단계 ${esc(ph.t)} · ${fdate(weekStart(c, n))}부터</span></div>
         <h2>${esc(w.t)}</h2><p class="mute small">${esc(w.limb)}</p>
         <p><b>이번 주 목표</b> ${esc(w.goal)}</p>
-        <p class="gohint"><b>누르면 바로 시작해요</b>${vkeys.size || SP ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기</span></label>` : ''}</p>
+        ${studyP(n,w)}<p class="gohint"><b>기존 확장 연습 · 선택 사항</b>${vkeys.size || SP ? `<label class="check"><input type="checkbox" data-tf="voice" ${TM.voice && anyVoice() ? 'checked' : ''} ${anyVoice() ? '' : 'disabled'}><span>음성으로 읽어 주기</span></label>` : ''}</p>
         <div class="plist">${w.plan.map(([g, m, note], i) => planBtn(n, g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
         ${w.opt ? `<div class="plist opt"><span class="small mute">필요할 때</span>${w.opt.map(([g, m, note]) => planBtn(n, g, m, note, st.types.has(g))).join('')}</div>` : ''}
         ${w.seq ? '<p class="hint">첫 번째 연습을 마치고 저장하면 이어서 다음 연습을 바로 시작할 수 있어요.</p>' : ''}
         ${lifeP(w)}
-        ${w.long ? `<div class="plist opt long"><span class="small mute"><b>${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(n, g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">하나를 마치고 저장하면 다음 순서를 바로 시작할 수 있어요.</span></div>` : ''}
+        ${w.long ? `<div class="plist opt long"><span class="small mute"><b>선택 심화 · ${esc(w.long.t)}</b> · 모두 ${longMin(w)}분${w.long.note ? ' · ' + esc(w.long.note) : ''}</span>${w.long.seq.map(([g, m], i) => planBtn(n, g, m, `${i + 1}번째`, false, 'l' + i)).join('')}<span class="small mute">긴 수련은 필수가 아니에요. 집중 수행은 지도자와 상의하고 짧은 수련으로 대신할 수 있어요. 하나를 마치고 저장하면 다음 순서를 선택할 수 있어요.</span></div>` : ''}
         ${checkRow(c, n)}
         <div class="cstartd"><label for="cs-1" class="small mute">1주차 시작일</label><input type="date" id="cs-1" data-cstartd="1" value="${anchorD(c)}"></div>
         <p class="cstat">이번 주 명상 <b>${st.n}번</b>${st.n ? ' · ' + fdur(st.sec) : ''} <span class="mute">· 주 5–6일을 권해요</span></p>
@@ -602,7 +609,7 @@
         <div class="row"><button class="btn pri" data-act="cnext">${n < N ? `${n + 1}주차로 넘어가기` : `${N}주 과정 마치기`}</button><button class="btn ghost warn" data-act="cstop">과정 그만두기</button></div>
         <p class="hint">${esc(C.note)}</p>
       </div>
-      ${basis}
+      ${basis}${readingShelf(C)}
       <h2 class="ch2">${N}주 한눈에 보기</h2>${weekList(c)}`;
   }
   // 명상하기 화면 위쪽의 ‘이번 주 과정’ 카드
@@ -613,7 +620,7 @@
     if (c.done) return '';
     const w = CWK(c.week), st = weekStat(c, c.week);
     return `<div class="card ctoday"><div class="lh"><span class="tag lime">${N}주 과정 ${c.week}주차</span><b>${esc(w.t)}</b><span class="small mute">이번 주 ${st.n}번</span></div>
-      <p class="small mute">누르면 바로 시작해요.</p><div class="plist">${w.plan.map(([g, m, note], i) => planBtn(c.week, g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
+      ${w.study ? `<p class="small mute">짧은 생활 수련</p><div class="plist">${planBtn(c.week,w.study.daily[0],w.study.daily[1],w.study.daily[2],st.types.has(w.study.daily[0]))}</div>` : ''}<p class="small mute">기존 확장 연습 · 선택 사항</p><div class="plist">${w.plan.map(([g, m, note], i) => planBtn(c.week, g, m, note, st.types.has(g), w.seq ? 'p' + i : '')).join('')}</div>
       ${w.life ? `<p class="small">${esc(w.life)}</p>` : ''}
       <button class="btn ghost sm" data-act="mtab" data-v="course">과정 보기</button></div>`;
   }
@@ -1329,6 +1336,7 @@
       const list = xs => `<div class="src">${xs.map(([t, w, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer"><b>${t}</b><span>${w}</span><span>${u}</span></a>`).join('')}</div>`;
       const body = `<h3 class="srch">아사나와 명상 개념</h3>${list(src)}
         <h3 class="srch">명상 가이드: 요가 경전 (공개된 영어 번역)</h3>${list(medSrc('text'))}
+        <h3 class="srch">명상 과정: 현대 명상 교재</h3>${list(medSrc('book'))}
         <h3 class="srch">명상 가이드: 연구와 공공기관 자료</h3>${list(medSrc('paper'))}
         <h3 class="srch">명상 가이드: 현대 마음챙김 안내</h3>${list(medSrc('guide'))}
         <div class="box"><h3>자료 기준</h3><ul style="margin:0;padding-left:18px;display:grid;gap:6px;line-height:1.6">
@@ -1341,7 +1349,7 @@
           <li>용어의 뜻도 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이에요. 직접 인용이 아니에요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>
           <li>명상 가이드 문구는 위 경전 번역과 연구, 현대 마음챙김 안내를 참고해 앱을 위해 새로 쓴 안내예요. 경전 요약은 영어 번역을 바탕으로 풀어 쓴 것이라 직접 인용이 아니고, 절 번호는 번역본마다 조금 다를 수 있어요. 『요가 디피카』의 시간표나 명상법 목록도 아니에요.</li>
-          <li>‘48주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, 마음챙김 프로그램의 8주 형식, 집중에서 열린 알아차림과 마음 가꾸기로 넓혀 가는 순서(Lutz 외 2008, Dahl 외 2015), 『요가 수트라』의 여덟 단계와 네 마음가짐, 『사티파타나 경』의 네 가지 알아차림을 바탕으로 앱이 짠 과정이에요. 1–8주는 처음의 8주 과정 그대로예요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
+          <li>‘48주 과정’은 연구로 효과가 검증된 프로그램을 옮긴 것이 아니라, 마음챙김 프로그램의 8주 형식, 집중에서 열린 알아차림과 마음 가꾸기로 넓혀 가는 순서(Lutz 외 2008, Dahl 외 2015), 『요가 수트라』의 여덟 단계와 네 마음가짐, 『사티파타나 경』의 네 가지 알아차림을 바탕으로 앱이 짠 과정이에요. 기존 48주 수련과 진행 상태를 유지하면서 매 주 교재·논문 읽기와 짧은 생활 수련을 더했어요. 진행 주차와 주간 돌아보기는 백업과 계정 동기화에 함께 들어가요.</li>
           <li>연구 요약은 논문 초록과 본문, 미국 국립보건원(NCCIH) 자료를 바탕으로 했어요. 효과는 대체로 작거나 중간 정도이고, 의학적 치료를 대신하지 않아요. 호흡 속도(4초·6초 등)와 날숨 길이 같은 세부 값은 연구에서 정하지 않은 부분을 앱이 정한 기본값이에요.</li>
         </ul></div>`;
       return { title: '출처와 자료 기준', body };

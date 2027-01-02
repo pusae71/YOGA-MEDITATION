@@ -47,7 +47,23 @@ window.MED = (() => {
     ggwalk: ['걷기 명상 안내', 'Greater Good in Action (UC Berkeley), Walking Meditation', 'https://ggia.berkeley.edu/practice/walking_meditation', 'guide'],
     rain: ['Tara Brach · RAIN', 'Tara Brach, RAIN: A Practice of Radical Compassion', 'https://www.tarabrach.com/rain/', 'guide'],
     msc: ['Kristin Neff · 자기 연민', 'Kristin Neff, Self-Compassion Break', 'https://self-compassion.org/exercises/exercise-2-self-compassion-break/', 'guide'],
-    tong: ['Pema Chödrön · 주고받기', "Pema Chödrön, How to Practice Tonglen (Lion's Roar)", 'https://www.lionsroar.com/how-to-practice-tonglen/', 'guide']
+    tong: ['Pema Chödrön · 주고받기', "Pema Chödrön, How to Practice Tonglen (Lion's Roar)", 'https://www.lionsroar.com/how-to-practice-tonglen/', 'guide'],
+    /* 주차별 교재 읽기: 출판사·공식 기관과 학술지/초록 링크 */
+    tnhMir: ["틱낫한 · 틱낫한 명상 (The Miracle of Mindfulness)", "Thich Nhat Hanh, The Miracle of Mindfulness: An Introduction to the Practice of Meditation (1975 원저; Beacon Press 영어판). 한국어판: 『틱낫한 명상』, 이현주 옮김, 불광출판사 (2013).", "https://www.beacon.org/The-Miracle-of-Mindfulness-P194.aspx", "book"],
+    tnhBre: ["틱낫한 · Breathe, You Are Alive", "Thich Nhat Hanh, Breathe, You Are Alive: Sutra on the Full Awareness of Breathing (20주년 개정판, Parallax Press).", "https://www.parallax.org/product/breathe-you-are-alive-2008/", "book"],
+    kzFull: ["존 카밧진 · 마음챙김 명상과 자기치유", "Jon Kabat-Zinn, Full Catastrophe Living (1990 초판; 2013 개정판, Bantam). 한국어 개정판: 『마음챙김 명상과 자기치유』 상·하, 김교헌·김정호·장현갑 공역, 학지사 (2017).", "https://www.penguinrandomhouse.com/books/89149/full-catastrophe-living-revised-edition-by-jon-kabat-zinn-preface-by-thich-nhat-hanh-foreword-by-joan-borysenko/9780345536938/", "book"],
+    kzWhere: ["존 카밧진 · Wherever You Go, There You Are", "Jon Kabat-Zinn, Wherever You Go, There You Are: Mindfulness Meditation in Everyday Life (1994 초판; Hachette 30주년판).", "https://www.hachettebookgroup.com/titles/jon-kabat-zinn-phd/wherever-you-go-there-you-are/9780306832017/", "book"],
+    gun: ["헤네폴라 구나라타나 · Mindfulness in Plain English", "Bhante Henepola Gunaratana, Mindfulness in Plain English (Wisdom Publications, 20주년 확장판).", "https://wisdomexperience.org/product/mindfulness-plain-english/", "book"],
+    gun4: ["헤네폴라 구나라타나 · Four Foundations", "Bhante Henepola Gunaratana, The Four Foundations of Mindfulness in Plain English (Wisdom Publications).", "https://wisdomexperience.org/product/four-foundations-mindfulness-plain-english/", "book"],
+    salz: ["샤론 잘츠버그 · Lovingkindness", "Sharon Salzberg, Lovingkindness: The Revolutionary Art of Happiness (Shambhala 25주년판).", "https://www.shambhala.com/products/lovingkindness-the-revolutionary-art-of-happiness", "book"],
+    neffBook: ["네프·거머 · Mindful Self-Compassion Workbook", "Kristin Neff & Christopher Germer (2018). The Mindful Self-Compassion Workbook. Guilford Press.", "https://www.guilford.com/books/The-Mindful-Self-Compassion-Workbook/Neff-Germer/9781462526789", "book"],
+    wpBook: ["윌리엄스·펜먼 · Finding Peace in a Frantic World", "Mark Williams & Danny Penman, Mindfulness: A Practical Guide to Finding Peace in a Frantic World (2011).", "https://franticworld.com/peace/", "book"],
+    plum: ["플럼빌리지 · 일상 마음챙김", "Plum Village, The Art of Mindful Living (공식 수행 안내).", "https://plumvillage.org/mindfulness/mindfulness-practice", "guide"],
+    brown: ["Brown · MBSR", "Brown University, Mindfulness-Based Stress Reduction (8주 지도자 진행 교육 프로그램 공식 안내).", "https://professional.brown.edu/academics/mindfulness-education/mindfulness-based-stress-reduction", "guide"],
+    brownShort: ["Brown · Finding Peace in a Frantic World", "Brown University, Finding Peace in a Frantic World: 8주 입문 과정, 가정 수련 하루 10–15분.", "https://execeducation.professional.brown.edu/search/publicCourseSearchDetails.do?courseId=1185717&method=load&selectedProgramAreaId=1087650", "guide"],
+    holzel: ["Hölzel 외 2011 · 작동 기전", "Hölzel et al. (2011). How does mindfulness meditation work? Perspectives on Psychological Science, 6(6), 537–559. DOI 10.1177/1745691611419671.", "https://pubmed.ncbi.nlm.nih.gov/26168376/", "paper"],
+    galante: ["Galante 외 2021 · 비임상 성인", "Galante et al. (2021). Mindfulness-based programmes for mental health promotion in adults in nonclinical settings: systematic review and meta-analysis of randomised controlled trials. PLOS Medicine.", "https://pubmed.ncbi.nlm.nih.gov/33428616/", "paper"],
+    kirby: ["Kirby 외 2017 · 연민 중재", "Kirby, Tellegen, Steindl (2017). A meta-analysis of compassion-based interventions. Behavior Therapy, 48(6), 778–792. DOI 10.1016/j.beth.2017.06.003.", "https://pubmed.ncbi.nlm.nih.gov/29029675/", "paper"]
   };
 
   const G = [
@@ -597,21 +613,22 @@ window.MED = (() => {
      plan: [가이드, 분, 언제], seq: plan을 차례로, opt: 필요할 때, life: 이번 주 일상 연습,
      long: 긴 수련 { t, seq: [[가이드, 분]…], note }, safe: 안전 안내 */
   const COURSE = {
-    intro: '몸과 숨에서 시작해 집중, 알아차림, 마음 가꾸기를 거쳐 나만의 수련으로 이어지는 1년 과정이에요. 8주씩 여섯 단계로 나뉘어요. 주 5–6일, 하루 한 번 5분에서 시작해 천천히 25–40분까지 늘려요.',
+    intro: '몸과 숨에서 시작해 집중, 알아차림, 마음 가꾸기를 거쳐 나만의 수련으로 이어지는 1년 과정이에요. 8주씩 여섯 단계로 나뉘어요. 주 5–6일, 5분부터 시작해 하루 10–20분 내에서 편안하게 이어 가요. 기존 긴 연습은 선택이에요.',
     basis: [
       ['구성', '여섯 단계를 8주씩 묶었어요. MBSR, MBCT, 자기 연민(MSC) 같은 마음챙김 프로그램이 8주 형식이고, 8주 안팎의 프로그램을 모은 Goyal 외(2014) 메타분석도 참고했어요. 단계마다 마지막 주는 정리하고 길게 앉아 보는 주예요.', ['goyal', 'kuy', 'neff']],
       ['순서', '한 대상에 주의를 두는 집중 연습을 먼저 익히고, 열린 알아차림, 마음 가꾸기, 앎 자체를 살피는 연습으로 넓혀요. Lutz 외(2008)와 Dahl 외(2015)의 분류, 그리고 『요가 수트라』의 여덟 단계(2.29), 네 마음가짐(1.33), 크리야 요가(2.1)의 순서를 따랐어요.', ['lutz', 'dahl', 'ys']],
-      ['속도', '하루 5분에서 시작해 1년에 걸쳐 25–40분까지 늘려요. 오래, 끊김 없이 이어 가라는 『요가 수트라』 1.14와, 서두르지 말라는 『하타 요가 프라디피카』 2.15를 따랐어요. MBSR·MBCT 연구들에서 집에서 한 연습의 양은 결과와 조금 관련이 있었어요(Parsons 외 2017). 권장 시간은 기준일 뿐, 못 채워도 괜찮아요.', ['ys', 'hyp2', 'pars']],
+      ['속도', '하루 5분부터 시작하고 10–20분의 생활 수련을 기본으로 삼아요. 더 오래 하는 것은 선택이에요. 오래, 끊김 없이 이어 가라는 『요가 수트라』 1.14와, 서두르지 말라는 『하타 요가 프라디피카』 2.15를 따랐어요. MBSR·MBCT 연구들에서 집에서 한 연습의 양은 결과와 조금 관련이 있었어요(Parsons 외 2017). 연구가 10–20분의 최적 시간을 입증한 것은 아니에요. 이 시간은 지속 가능한 앱의 제안이고 못 채워도 괜찮아요.', ['ys', 'hyp2', 'pars']],
+      ['교재와 논문', '틱낫한의 일상 마음챙김, 존 카밧진의 MBSR 기반 저서, 구나라타나의 명상 입문서, 잘츠버그의 자애, 네프·거머의 자기 연민을 교재 축으로 삼았어요. 책은 수행 관점·읽을 주제, 학술지 논문은 연구 설계·효과·한계를 구별해서 읽어요. Brown의 짧은 입문 과정은 하루 10–15분 연습을 안내하지만 이 앱은 그 공식 과정의 복제판이 아니에요.', ['tnhMir', 'kzFull', 'gun', 'salz', 'neffBook', 'brownShort', 'galante']],
       ['안전', '숨을 멈추는 연습은 넣지 않았고, 응시, 주고받기, 긴 수련처럼 강도 높은 연습은 짧게 하거나 고를 수 있게 두었어요. 명상 중 힘든 경험이 드물지 않다는 보고가 있어서(Lindahl 외 2017, Britton 외 2021) 주마다 언제 멈추고 어디로 돌아갈지 적었어요.', ['far', 'lind', 'brit']]
     ],
-    note: '연구로 효과가 검증된 1년 프로그램을 옮긴 것이 아니라, 위 자료를 바탕으로 앱이 짠 과정이에요. 빠진 날이 있어도 괜찮고, 한 주를 더 이어 가도 돼요. 넘어가지 않으면 이번 주가 계속돼요. 바쁜 날은 3분 숨 공간만 해도 그날 연습을 한 거예요.',
+    note: '연구로 효과가 검증된 1년 프로그램을 옮긴 것이 아니라, 위 자료를 바탕으로 앱이 짠 과정이에요. 빠진 날이 있어도 괜찮고, 한 주를 더 이어 가도 돼요. 넘어가지 않으면 이번 주가 계속돼요. 바쁜 날은 3분 숨 공간만 해도 그날 연습을 한 거예요. 길거나 깊은 수련을 혼자 무리해서 하지 않아도 돼요. 불안·현실이 낯선 느낌·수면 변화·과도한 각성이 생기면 그날 중단하고, 지속되면 담당 전문가와 상의하세요.',
     phases: [
-      { n: 1, t: '자리 잡기', from: 1, to: 8, mins: '5–15분', d: '몸(아사나)에서 숨(프라나야마), 감각 거두기(프라티아하라), 주의(다라나), 명상(디야나), 자애로 나아가는 첫 8주예요. 길이보다 매일 앉는 습관이 먼저예요.' },
-      { n: 2, t: '몸과 숨 깊이', from: 9, to: 16, mins: '15–20분', d: '앉아서 하던 연습을 걷고 먹고 일하는 일상으로 넓히고, 하타 요가의 호흡법과 요가 니드라로 몸과 숨을 더 깊이 다뤄요.' },
-      { n: 3, t: '집중 깊이', from: 17, to: 24, mins: '20–30분', d: '한 대상을 정하고 더 오래 머물러요. 요가의 다라나, 불교의 사마타(고요 명상)에 해당해요. 흩어지거나 가라앉는 마음을 다루는 법도 익혀요.' },
-      { n: 4, t: '알아차림과 통찰', from: 25, to: 32, mins: '25–30분', d: '대상을 하나로 좁히지 않고, 몸·느낌·마음·생각이 일어나고 사라지는 걸 지켜봐요. 『사티파타나 경』의 네 가지 알아차림을 따라가요.' },
-      { n: 5, t: '마음 가꾸기', from: 33, to: 40, mins: '20–25분', d: '『요가 수트라』 1.33의 네 마음가짐인 우정, 연민, 함께 기뻐함, 평정을 차례로 길러요. 불교에서는 네 가지 무량한 마음이라 불러요.' },
-      { n: 6, t: '나의 수련', from: 41, to: 48, mins: '25–40분', d: '『요가 수트라』 2.1의 크리야 요가를 따라 요가 수련과 하루와 명상을 하나로 묶고, 과정이 끝나도 이어 갈 나만의 수련을 만들어요.' }
+      { n: 1, t: '자리 잡기', from: 1, to: 8, mins: '5–15분 생활 수련', d: '몸(아사나)에서 숨(프라나야마), 감각 거두기(프라티아하라), 주의(다라나), 명상(디야나), 자애로 나아가는 첫 8주예요. 길이보다 매일 앉는 습관이 먼저예요.' },
+      { n: 2, t: '몸과 숨 깊이', from: 9, to: 16, mins: '10–20분 생활 수련', d: '앉아서 하던 연습을 걷고 먹고 일하는 일상으로 넓히고, 하타 요가의 호흡법과 요가 니드라로 몸과 숨을 더 깊이 다뤄요.' },
+      { n: 3, t: '집중 깊이', from: 17, to: 24, mins: '10–20분 생활 수련', d: '한 대상을 정하고 더 오래 머물러요. 요가의 다라나, 불교의 사마타(고요 명상)에 해당해요. 흩어지거나 가라앉는 마음을 다루는 법도 익혀요.' },
+      { n: 4, t: '알아차림과 통찰', from: 25, to: 32, mins: '10–20분 생활 수련', d: '대상을 하나로 좁히지 않고, 몸·느낌·마음·생각이 일어나고 사라지는 걸 지켜봐요. 『사티파타나 경』의 네 가지 알아차림을 따라가요.' },
+      { n: 5, t: '마음 가꾸기', from: 33, to: 40, mins: '10–20분 생활 수련', d: '『요가 수트라』 1.33의 네 마음가짐인 우정, 연민, 함께 기뻐함, 평정을 차례로 길러요. 불교에서는 네 가지 무량한 마음이라 불러요.' },
+      { n: 6, t: '나의 수련', from: 41, to: 48, mins: '10–20분 생활 수련', d: '『요가 수트라』 2.1의 크리야 요가를 따라 요가 수련과 하루와 명상을 하나로 묶고, 과정이 끝나도 이어 갈 나만의 수련을 만들어요.' }
     ],
     weeks: [
       /* 1단계 · 자리 잡기 (처음의 8주 과정 그대로) */
@@ -886,6 +903,61 @@ window.MED = (() => {
         q: '1년 전의 나에게 무엇을 말해 주고 싶나요? 다음 1년의 수련은 무엇인가요?' }
     ]
   };
+
+  /* 현대 교재·연구 읽기를 각 주의 기존 수련과 연결한다. 같은 출처를 재독할 수 있다. */
+  const COURSE_READING = [
+    {"n":1,"books":["tnhMir","kzWhere"],"paper":"bal","read":"일상에서 앉고 숨을 알아차리는 일이 별도의 성취가 아니라는 관점.","evidence":"5분 개입을 비교한 원격 무작위 연구를 읽되, 모든 명상이나 장기 효과에 옮기지 않아요.","daily":["breath",5,"자리의 접촉과 자연스러운 숨을 번갈아 느껴요."]},
+    {"n":2,"books":["gun","kzWhere"],"paper":"lev","read":"주의가 흩어질 때 실패라 판단하지 않고 되돌아오는 태도.","evidence":"숨 세기 훈련 연구는 4주 뒤 마음방황 감소를 보고했지만 숫자 정확도가 명상의 성공 점수는 아니에요.","daily":["count",10,"놓친 숫자를 탓하지 말고 처음으로 돌아와요."]},
+    {"n":3,"books":["tnhBre","kzFull"],"paper":"zac","read":"자연 호흡을 관찰하는 것과 의도적으로 속도를 바꾸는 방법을 구분해 읽어요.","evidence":"느린 호흡 리뷰는 주로 건강한 성인을 다뤘고 특정 속도가 모두에게 적합하다는 연구는 아니에요.","daily":["breath",10,"편한 숨에 주의를 두세요. 조절은 선택이고 어지러우면 멈춰요."]},
+    {"n":4,"books":["kzFull","tnhMir"],"paper":"holzel","read":"몸 감각에 주의를 주는 바디 스캔, 불편한 곳을 고치려 하지 않는 태도.","evidence":"작동 기전을 제안한 리뷰의 신체 알아차림과 주의 조절 부분을 읽어요. 개인별 통증 효과의 보장은 아니에요.","daily":["body",10,"접촉되는 감각부터 시작하고 불편한 부위는 건너뛰어도 돼요."]},
+    {"n":5,"books":["kzWhere","gun"],"paper":"lutz","read":"소리로 인해 집중이 끊겼다고 판단하기보다 들리는 경험을 대상으로 삼는 관점.","evidence":"집중(FA)과 열린 알아차림(OM)을 구별한 이론·리뷰예요. 소리 하나의 치료 효과를 입증한 건 아니에요.","daily":["sound",10,"안전하고 정지한 곳에서 가까운 소리와 먼 소리를 관찰해요."]},
+    {"n":6,"books":["gun","kzWhere"],"paper":"pars","read":"시간이나 특별한 체험보다 규칙적으로 돌아오는 것이 중요하다는 수련 태도.","evidence":"가정 연습량과 결과의 작은 상관을 다룬 리뷰예요. 더 오래 하면 반드시 좋아진다는 인과는 아니에요.","daily":["breath",15,"15분이 부담스러우면 5분에서 끝내도 좋아요."]},
+    {"n":7,"books":["kzWhere","gun"],"paper":"lutz","read":"한 대상으로 돌아오다가 주변 감각과 생각을 판단하지 않고 관찰하는 전환.","evidence":"FA/OM의 구분을 읽고, 반드시 특정 순서가 모든 수련자에게 맞는다고 보지 않아요.","daily":["open",10,"열린 주의가 불편하면 소리나 접촉 감각 한 곳으로 돌아와요."]},
+    {"n":8,"books":["salz","neffBook"],"paper":"kirby","read":"친절한 마음과 자기 비난 없는 수련을 연결해 읽어요.","evidence":"다양한 연민 기반 중재의 메타분석이며 자애 명상 한 종류의 동일한 효과를 보장하지 않아요.","daily":["kind",10,"먼저 편안한 사람이나 자신에게 작은 친절의 마음을 보내요."]},
+    {"n":9,"books":["tnhMir","kzWhere"],"paper":"lutz","read":"걷는 데 목적지만 있는 것이 아니라 그 과정에 주의를 기울이는 수행.","evidence":"주의 조절과 관찰의 틀을 적용하는 주예요. 걷기만의 효능 비교 연구는 아니에요.","daily":["walk",10,"눈을 뜨고 안전한 평지에서 발의 접촉을 알아차려요."]},
+    {"n":10,"books":["tnhMir","wpBook"],"paper":"galante","read":"한 끼, 설거지, 차 마시기 같은 일상에서 자동운전을 벗어나는 의미.","evidence":"비임상 성인 프로그램의 종합 연구를 읽어요. 다양한 프로그램 결과이며 특정 식사법 효과는 아니에요.","daily":["breath",10,"명상 뒤 일상 행동 하나를 천천히 느껴요."]},
+    {"n":11,"books":["wpBook","kzWhere"],"paper":"kuy","read":"바쁜 하루 가운데 짧게 멈추고 몸과 마음을 살피는 생활 연습.","evidence":"MBCT 재발 예방 메타분석은 재발성 우울증 대상의 구조화된 치료에 대한 근거이지 3분 연습 단독 검증이 아니에요.","daily":["space",3,"3분만 해도 충분해요. 원하면 다른 때 10분 자연 호흡을 더해요."]},
+    {"n":12,"books":["kzFull","tnhBre"],"paper":"lehr","read":"몸과 숨의 상호작용, 숨을 조절하기보다 편안함을 살피는 태도.","evidence":"HRV 바이오피드백 기전 리뷰와 관련 기존 느린 호흡 리뷰를 함께 읽어요. 개인의 최적 호흡수를 추정하지 않아요.","daily":["breath",10,"리듬을 정해 맞추기보다 편한 숨을 관찰해요."]},
+    {"n":13,"books":["tnhBre","kzFull"],"paper":"zac","read":"자연스러운 호흡 관찰과 하타 요가의 호흡 기술이 같은 것은 아님을 구별해요.","evidence":"느린 호흡 일반 리뷰를 교대 콧구멍 호흡의 직접 효과로 인용하지 않아요.","daily":["breath",10,"교대 호흡은 코가 편하고 지도받은 경우만 선택해요. 기본은 자연 호흡."]},
+    {"n":14,"books":["tnhMir","kzWhere"],"paper":"lutz","read":"소리를 들으면서 몸의 긴장과 소리에 붙이는 판단을 알아차리는 주.","evidence":"주의 대상이 달라져도 알아차림과 돌아오기라는 공통 원리를 적용할 수 있지만 벌 소리 호흡 효과를 이 논문이 검증한 것은 아니에요.","daily":["sound",10,"눈을 뜨거나 편한 시선에서 소리를 듣고, 발이나 의자 감촉을 느껴요."]},
+    {"n":15,"books":["kzFull","wpBook"],"paper":"nidra","read":"바디 스캔과 누워 쉬는 연습을 비교하되 요가 니드라가 곧 MBSR이라는 뜻은 아니에요.","evidence":"요가 니드라의 기원·임상적 관련성 리뷰로 근거 범위와 한계를 읽어요. 수면이나 질환 치료 효과를 단정하지 않아요.","daily":["body",10,"편안히 누우거나 앉아 몸을 훑고 졸려도 괜찮아요."]},
+    {"n":16,"books":["tnhMir","kzFull"],"paper":"galante","read":"앉기, 걷기, 일상 알아차림에서 자신이 편한 방식을 고르는 정리.","evidence":"비임상 프로그램의 효과는 상황에 따라 달랐어요. 개인 기록은 관찰이지 자기 효과 검증 실험이 아니에요.","daily":["free",15,"지금까지 편했던 한 가지 연습을 15분 골라 해요."]},
+    {"n":17,"books":["gun","kzWhere"],"paper":"lutz","read":"호흡, 소리, 접촉 중 자신이 편한 주의 대상을 선택하는 원리.","evidence":"FA의 주의 유지와 주의가 흩어진 뒤 돌아오는 기능을 구분해요. 특정 닻의 우월성은 결론내리지 않아요.","daily":["sound",15,"안전한 장소에서 소리를 닻으로 해 보고, 숨이나 접촉으로 바꿔도 돼요."]},
+    {"n":18,"books":["kzWhere","gun"],"paper":"lutz","read":"말이나 몸 감각을 주의 대상으로 삼을 때 집중과 알아차림을 구별해요.","evidence":"FA/OM 분류는 만트라가 특별한 효능을 낸다는 실험 결과가 아니에요.","daily":["mantra",10,"익숙한 단어나 자연 호흡을 사용하고 반복이 부담되면 멈춰요."]},
+    {"n":19,"books":["gun","kzWhere"],"paper":"lutz","read":"집중 대상을 선택하고 지나치게 힘을 주지 않는 태도를 읽어요.","evidence":"FA 리뷰는 촛불 응시의 안과적 안전성이나 효과를 입증하지 않아요.","daily":["breath",10,"촛불은 생략해요. 시선을 편하게 두고 주변 접촉과 자연 숨을 느껴요."]},
+    {"n":20,"books":["gun","wpBook"],"paper":"holzel","read":"졸림, 산만함, 의심 같은 경험을 알아차리는 태도.","evidence":"주의·정서 조절은 제안된 작동 기전이에요. 산만함 자체를 병리적으로 판정하지 않아요.","daily":["count",10,"하나씩 세다가 놓치면 다시 돌아오고, 졸리면 눈을 떠요."]},
+    {"n":21,"books":["tnhBre","gun4"],"paper":"lutz","read":"아나파나사티의 몸과 숨에 관한 전통적 주제를 읽고 자연 호흡의 관찰을 선택해요.","evidence":"FA/OM 리뷰는 전통 경전의 단계나 깨달음에 대한 실증 검증이 아니에요.","daily":["breath",15,"숨 길이를 만들지 않고 자연스럽게 짧고 긴 숨이 있음을 알아차려요."]},
+    {"n":22,"books":["tnhBre","kzWhere"],"paper":"holzel","read":"숨과 느낌을 함께 알아차리되 기쁨이 반드시 생겨야 한다는 기대를 놓아요.","evidence":"정서 조절과 신체 감각이라는 제안된 기전을 읽고 특별한 긍정 감정을 강요하지 않아요.","daily":["breath",10,"편안함이 없어도 괜찮아요. 일어난 경험을 고치려 하지 않아요."]},
+    {"n":23,"books":["kzWhere","gun"],"paper":"pars","read":"오래 앉는 것보다 지속 가능한 방식으로 수련하는 태도를 읽어요.","evidence":"연습량의 상관은 최적 시간을 정해 주지 않아요. 30분 목표는 선택이고 짧은 연습도 수련이에요.","daily":["free",15,"15분의 짧은 앉기나 걷기를 선택해요."]},
+    {"n":24,"books":["kzFull","tnhMir"],"paper":"far","read":"기본 수련을 일상 속에서 이어 가는 법과 불편한 경험의 가능성을 함께 읽어요.","evidence":"명상 이상 경험의 빈도는 연구 설계마다 달랐어요. 혼자 긴 수행을 꼭 할 필요는 없어요.","daily":["walk",15,"반나절 대신 걷기나 자연 호흡 15분으로 정리해도 돼요."]},
+    {"n":25,"books":["gun4","kzFull"],"paper":"holzel","read":"네 가지 알아차림 가운데 몸, 자세와 접촉 감각에 대한 읽기.","evidence":"몸 알아차림은 제안된 기전 하나예요. 몸에 집중할수록 모두가 편해지는 것은 아니에요.","daily":["body",10,"몸의 한 곳 또는 외부 접촉 감각을 고르고 불편하면 눈을 떠요."]},
+    {"n":26,"books":["gun4","tnhBre"],"paper":"holzel","read":"즐거움, 불쾌함, 중립적 느낌을 판단과 행동에서 분리하는 전통적 관점.","evidence":"정서 조절의 개념적 기전을 읽되 느낌이 행동을 단독으로 결정한다는 뜻은 아니에요.","daily":["feel",10,"감각의 느낌만 살펴보고 설명이나 평가를 만들지 않아도 돼요."]},
+    {"n":27,"books":["gun4","wpBook"],"paper":"lieb","read":"일어나는 경험에 짧게 이름을 붙이고 그것이 경험 자체와 같지 않다고 보는 관점.","evidence":"감정에 이름 붙이기 실험은 신경 반응을 다룬 과제이며 명상 전체의 효과 검증은 아니에요.","daily":["note",10,"소리, 생각, 감각을 한 단어로만 부르고 다시 주변 감각으로 돌아와요."]},
+    {"n":28,"books":["wpBook","kzWhere"],"paper":"kuy","read":"생각이 사실 자체가 아닐 수 있음을 알아차리는 MBCT 계열의 관점.","evidence":"재발성 우울증에 대한 구조화된 MBCT 연구예요. 모든 생각 변화나 개인별 결과로 확대하지 않아요.","daily":["think",10,"생각의 내용과 그것을 알아차린 순간을 분리해 봐요."]},
+    {"n":29,"books":["neffBook","kzFull"],"paper":"far","read":"불편한 감정을 밀어내지 않되 감당할 수 있는 범위에서 자신을 돌보는 태도.","evidence":"Farias 등의 이상 경험 리뷰를 읽고 감정을 깊이 불러내는 연습이 필수 아님을 기억해요.","daily":["self",10,"힘든 기억을 일부러 떠올리지 말고 중립적인 상황에서 친절한 태도를 연습해요."]},
+    {"n":30,"books":["gun4","tnhBre"],"paper":"lind","read":"소리와 몸 감각이 달라지고 지나가는 일상적 현상, 불변의 결론을 내리지 않는 관찰.","evidence":"Lindahl 등의 선택 표집 질적 연구는 어려운 경험의 유형을 보여 주지만 발생률을 추정할 수 없어요.","daily":["sound",10,"소리의 시작과 끝만 관찰해요. 낯설거나 불안하면 멈추고 주변을 봐요."]},
+    {"n":31,"books":["kzWhere","gun4"],"paper":"lutz","read":"하나에 고정된 주의와 열린 알아차림을 필요에 따라 구분하기.","evidence":"FA/OM 연구 틀은 수행 간 차이를 설명하며 특정 고급 단계가 더 효과적이라는 뜻은 아니에요.","daily":["open",10,"불편하면 눈을 뜨고 소리나 의자 감촉 한 곳으로 돌아와요."]},
+    {"n":32,"books":["kzFull","tnhMir"],"paper":"far","read":"지속할 수 있는 일상 수련과 긴 집중 수행은 구분하고 안전을 읽어요.","evidence":"이상 경험 리뷰에서 한계와 다양한 경험을 함께 살피는 정리 주예요.","daily":["walk",15,"혼자 반나절 수행 대신 짧은 걷기나 안정적인 닻을 골라요."]},
+    {"n":33,"books":["salz","neffBook"],"paper":"kirby","read":"자애의 대상에 자신도 포함시키는 연습, 특정 감정을 억지로 만들어 내지 않는 태도.","evidence":"연민 기반 중재에 관한 종합 결과는 다양한 프로그램 평균이며 자애 한 세션과 같지 않아요.","daily":["kind",10,"내게 작은 친절을 보내되 어색하면 중립적인 사람부터 시작해요."]},
+    {"n":34,"books":["salz","tnhMir"],"paper":"fred","read":"사람을 차례로 넓혀 보는 자애의 전통적 틀과 일상에서의 선의.","evidence":"Fredrickson 등의 자애 훈련 연구는 집단 차이를 보고했지만 누구에게나 긍정감이 생긴다는 뜻은 아니에요.","daily":["kind",15,"친근한 사람, 중립적인 사람까지만. 갈등 상대는 선택이에요."]},
+    {"n":35,"books":["neffBook","salz"],"paper":"neff","read":"자기 비난을 알아차리고 힘든 순간에 지지적인 태도를 선택하는 연습.","evidence":"MSC 전체 8주 과정의 예비 연구·RCT로 단독 앱 연습의 치료 효과를 입증한 것은 아니에요.","daily":["self",10,"자신에게 친절한 한 문장을 직접 만들어 보세요."]},
+    {"n":36,"books":["salz","neffBook"],"paper":"kirby","read":"연민은 고통을 똑같이 떠안는 것과 다르며 자기 돌봄과 경계를 포함한다는 관점.","evidence":"다양한 연민 중재를 종합한 연구예요. 모든 사람의 괴로움을 직접 느껴야 한다는 처방은 아니에요.","daily":["comp",10,"가벼운 상황의 사람에게 도움이 되기를 바라고, 버거우면 자신으로 돌아와요."]},
+    {"n":37,"books":["salz","tnhMir"],"paper":"emm","read":"타인의 기쁨과 이미 있는 감사의 순간을 알아차리는 태도.","evidence":"감사 기록 실험은 감사의 일부 결과를 다루며 무디타 전통의 직접 검증은 아니에요.","daily":["joy",10,"작은 기쁜 일 하나를 떠올리고 좋다고 느낄 필요는 없어요."]},
+    {"n":38,"books":["salz","gun4"],"paper":"desb","read":"평정은 무관심이나 감정 억압이 아니라 호의와 경계를 함께 유지하는 마음.","evidence":"평정을 연구의 측정 개념으로 제안한 논문이에요. 특정 감정을 없애는 처방은 아니에요.","daily":["equa",10,"좋고 싫음 모두를 알아차리고 쉬고 싶으면 멈춰요."]},
+    {"n":39,"books":["neffBook","salz"],"paper":"kirby","read":"부정적 생각을 억누르기보다 다른 태도를 선택할 수 있다는 관점.","evidence":"연민 중재 메타분석은 강한 통렌 실습의 독립 효과나 적합성을 보장하지 않아요.","daily":["kind",10,"통렌은 생략하고 친절·경계를 함께 연습해요."]},
+    {"n":40,"books":["tnhMir","salz"],"paper":"galante","read":"일상 대화에서 경청, 친절, 이해와 경계를 함께 가져가는 연습.","evidence":"비임상 프로그램의 평균 효과를 대화 개선의 직접 근거로 확대하지 않아요.","daily":["kind",15,"앉기 10–15분 후 대화 하나에서 상대 말의 속도를 관찰해요."]},
+    {"n":41,"books":["gun4","kzWhere"],"paper":"dahl","read":"주의, 경험, 관점의 차이를 구분하고 자신에 관한 철학적 결론을 성급히 내리지 않기.","evidence":"Dahl 등의 인지기전 분류는 개념적인 틀이에요. 자기감 해체를 목표로 삼을 이유가 없어요.","daily":["breath",10,"호흡과 주변을 동시에 가볍게 느껴요. 낯설면 바로 일상 활동으로 돌아와요."]},
+    {"n":42,"books":["tnhMir","kzFull"],"paper":"holzel","read":"움직이면서 몸의 감각과 주의를 연결하는 마음챙김의 일상 적용.","evidence":"신체 알아차림은 제안 기전이며 특정 요가 자세를 권하는 안전 기준은 아니에요.","daily":["walk",15,"편한 걷기나 익숙하고 무리 없는 움직임을 알아차려요."]},
+    {"n":43,"books":["kzWhere","gun"],"paper":"pars","read":"수련을 결과 점수가 아니라 반복해서 돌아오는 생활의 방식으로 읽어요.","evidence":"연습량과 결과의 상관을 개인 기록의 원인 규명으로 오해하지 않아요.","daily":["free",15,"편한 한 가지를 하고 느낌, 방해, 다음 선택을 한 줄 기록해요."]},
+    {"n":44,"books":["kzFull","neffBook"],"paper":"far","read":"불편함을 관찰하는 것과 통증을 견디거나 강요하는 것을 구분해요.","evidence":"이상 경험 종합과 안전 안내를 읽고 불편을 참는 것이 목표가 아님을 확인해요.","daily":["body",10,"통증·저림·불안은 참지 말고 자세를 바꾸거나 끝내요."]},
+    {"n":45,"books":["tnhMir","wpBook"],"paper":"galante","read":"하루에 있는 짧은 틈, 식사와 이동, 일과 사이에 마음챙김을 가져오기.","evidence":"비임상 프로그램 효과는 이질성이 크고 개별 짧은 습관의 효능은 아직 불확실해요.","daily":["space",3,"하루 1–2번 짧게 멈춰도 충분해요. 여유 있으면 10분 앉아요."]},
+    {"n":46,"books":["kzWhere","tnhMir"],"paper":"holzel","read":"성과를 만들기 위해 애쓰기보다 관찰의 태도를 일상에 남기는 관점.","evidence":"자기에 관한 관점 변화는 이론적 기전이며 어떤 종교적 깨달음의 검증은 아니에요.","daily":["breath",15,"특정한 기분이나 상태를 만들려고 하지 않아요."]},
+    {"n":47,"books":["wpBook","kzWhere"],"paper":"pars","read":"자신에게 맞는 시간대로 지속할 수 있는 생활 수련을 설계해요.","evidence":"자기보고 연습량과 결과의 작은 상관은 일률적 최적 시간이나 인과를 말해 주지 않아요.","daily":["free",15,"다음 주를 위해 5분 최소·10–20분 기본 일과를 정해요."]},
+    {"n":48,"books":["tnhMir","kzFull"],"paper":"far","read":"1년의 기록을 다시 보며 더 깊은 수련보다 지속 가능성과 안정적인 생활을 우선해요.","evidence":"이상 경험 리뷰는 위험을 정량 예측하지 못해요. 긴 집중 수련은 경험 있는 지도자와 상의하고 혼자 필수로 하지 않아요.","daily":["walk",15,"익숙한 걷기·앉기 중 하나로 마무리하고 다음 달 연습을 정해요."]}
+  ];
+  COURSE.readingIntro = "기존 48주 수행 순서는 유지하면서 매주 교재 읽기, 연구 논문 읽기, 짧은 생활 수련을 추가했어요. 원문·판본을 확인할 수 있는 링크와 읽을 주제를 제시하며, 책의 문장을 복제하거나 확인하지 않은 쪽수를 쓰지 않아요. 공식 MBSR·MBCT·MSC 과정이나 지도자 자격교육을 대신하지 않아요.";
+  COURSE.library = ["tnhMir", "tnhBre", "kzFull", "kzWhere", "gun", "gun4", "salz", "neffBook", "wpBook"];
+  COURSE_READING.forEach((s, i) => { COURSE.weeks[i].study = s; });
 
   const byId = id => G.find(g => g.id === id);
   // 마무리 단계 시작 시각(초): 끝나기 1분 전, 짧은 세션은 15% 전
