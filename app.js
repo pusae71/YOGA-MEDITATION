@@ -1141,15 +1141,15 @@
   /* ---------- 화면: 용어 ---------- */
   function vTerms() {
     return `${U.tback ? `<button class="btn ghost sm prback" data-act="pr" data-v="${U.tback}">${IC.left}${esc(PRA.byNo(U.tback).ko)}로 돌아가기</button>` : ''}
-      <div class="head"><div><h1>용어</h1><p>『요가 디피카』 뒤쪽 용어 풀이(635–662쪽)에 나오는 말 ${TERMS.LIST.length}개예요.</p></div></div>
+      <div class="head"><div><h1>용어</h1><p>『요가 디피카』 용어 풀이(635–662쪽)와 『요가 수트라』 주요 용어 해설(14–16쪽)의 말 ${TERMS.LIST.length}개예요.</p></div></div>
       <div class="tools"><label class="search"><span class="sr">용어 검색</span>${IC.search}<input type="search" id="tq" value="${esc(U.tq)}" placeholder="한글, 로마자, 뜻으로 찾기" autocomplete="off" autocapitalize="off"></label>
       <div class="seg" role="group" aria-label="갈래">${[['', '전체'], ...Object.entries(TERMS.KIND)].map(([v, t]) => `<button data-act="tkind" data-v="${v}" aria-pressed="${U.tk === v}">${t}</button>`).join('')}</div></div>
       <div id="tlist">${termsHTML()}</div>
-      <p class="note">뜻은 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이라 책의 문장과 달라요. 갈래도 찾기 쉽게 앱이 나눈 거예요. 한글 이름은 책의 표기를 따랐어요.</p>`;
+      <p class="note">뜻은 책의 용어 풀이를 참고해 앱이 다시 쓴 요약이에요. 같은 산스크리트어는 한 항목으로 묶고 서로 다른 한글 표기로도 검색할 수 있어요. 요가 수트라 보충 자료는 판본 미확인이라 쪽수만 표시해요.</p>`;
   }
   function termsHTML() {
     const q = tr(U.tq), xs = TERMS.find(q, U.tk);
-    const row = x => `<div class="tm"><dt><b>${esc(x.h)}</b> <i lang="sa-Latn">${esc(x.r)}</i></dt><dd>${esc(x.t)}</dd></div>`;
+    const row = x => `<div class="tm"><dt><b>${esc(x.h)}</b> <i lang="sa-Latn">${esc(x.r)}</i></dt><dd>${esc(x.t)}${x.source && x.source.startsWith('요가 수트라') ? ` <span class="small mute">· ${esc(x.source)}</span>` : ''}</dd></div>`;
     if (q) return xs.length ? `<p class="small mute tcount" aria-live="polite">${xs.length}개를 찾았어요 <button class="btn ghost sm" data-act="tclear">검색 지우기</button></p><dl class="terms">${xs.map(row).join('')}</dl>` : `<p class="empty">‘${esc(q)}’에 맞는 말이 없어요. 짧게 줄이거나 다른 표기로 찾아보세요.${U.tk ? ' 갈래를 ‘전체’로 바꿔 봐도 좋아요.' : ''}</p>`;
     const ls = [...new Set(xs.map(x => x.s[0]))];
     return `<nav class="letters" aria-label="첫 글자로 가기">${ls.map(c => `<button data-act="tletter" data-v="${c}">${c.toUpperCase()}</button>`).join('')}</nav>
