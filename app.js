@@ -444,7 +444,7 @@
   const lrow = ([h, t, id], tag) => `<div class="lr"><div class="lh">${tag ? `<span class="tag${tag === '연구' ? ' sky' : ''}">${tag}</span>` : ''}<b>${esc(h)}</b></div><p>${esc(t)}</p>${id ? `<p class="src1">출처 ${refA(id)}</p>` : ''}</div>`;
   const tipList = ts => `<div class="lr"><div class="lh"><span class="tag lime">앱의 제안</span></div><ul class="tips">${ts.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
   const poseChips = keys => `<div class="row">${keys.map(k => { const p = pz(k); return p ? `<button class="chip" data-act="pose" data-key="${esc(p.key)}">${esc(p.ko)} <span class="mute">${plabel(p)}</span></button>` : ''; }).join('')}</div>`;
-  // 프라나야마 좌법 네 그림: 누르면 자세 상세로
+  // 프라나야마 좌법 다섯 그림: 누르면 자세 상세로
   const seatGrid = () => `<div class="seats">${MED.SEAT.prana.map(([k, src, t]) => { const p = pz(k); return `<button class="seat" data-act="pose" data-key="${k}"><img class="pimg" src="${src}" alt="${esc(p.ko)} 앉은 자세 그림" width="512" height="512" loading="lazy" decoding="async" draggable="false"><b>${esc(p.ko)}</b><span>${esc(t)}</span></button>`; }).join('')}</div>`;
   function learnHTML() {
     const { FAMILIES, SEAT, HOWLONG, SAFE, byId } = MED;
@@ -463,7 +463,7 @@
       <section class="msec"><h2>앉는 자리와 자세</h2>
         <div class="card lbox">${SEAT.text.map(x => lrow(x, '경전')).join('')}${tipList(SEAT.tips)}
           <div class="lr"><div class="lh"><span class="tag">누워서 쉴 때</span></div>${poseChips(SEAT.poses)}</div></div>
-        <h3 class="seath">프라나야마할 때 앉는 네 자세</h3>
+        <h3 class="seath">프라나야마할 때 앉는 다섯 자세</h3>
         <p class="hint">숨을 다스리는 수련은 등을 곧게 세우고 오래 편히 있을 수 있는 자세로 해요. 그림을 누르면 자세 설명을 볼 수 있어요.</p>
         ${seatGrid()}
         <div class="card lbox" style="margin-top:12px">${SEAT.pranaText.map(x => lrow(x, x[3] || '경전')).join('')}</div>
@@ -998,7 +998,7 @@
       <p>${esc(g.intro)}</p>
       ${g.id === 'move' ? `<div class="row">${mv ? `<span class="chip">고른 동작: ${esc(mv.ko)}</span>` : ''}${busy ? '' : `<button class="btn sm" data-act="movepick">${mv ? '동작 바꾸기' : '동작 고르기'}</button>`}</div>` : ''}
       ${g.pose ? poseChips([g.pose]) : ''}
-      ${g.kind === '호흡 조절' && !busy ? `<details class="why"><summary>앉는 자세 보기 · 네 가지</summary>${seatGrid()}</details>` : ''}
+      ${g.kind === '호흡 조절' && !busy ? `<details class="why"><summary>앉는 자세 보기 · 다섯 가지</summary>${seatGrid()}</details>` : ''}
       ${pc && !busy ? `<div class="fld"><span class="lb">호흡 속도</span><div class="seg" role="group" aria-label="호흡 속도">${g.paces.map((p, n) => `<button data-act="tpace" data-v="${n}" aria-pressed="${p === pc}">${esc(p.l)}</button>`).join('')}</div><span class="hint">${esc(pc.s)}</span></div>` : ''}
       ${g.steps.length ? (ol => busy ? ol : `<details class="why"><summary>단계 미리 보기 · ${g.steps.length}단계</summary>${ol}</details>`)(`<ol class="steps" id="tsteps">${g.steps.map((s, i) => `<li${i === k ? ' aria-current="step"' : ''}><time>${clock(ts[i])}</time><span>${esc(s[1])}</span></li>`).join('')}</ol>`) : ''}
       ${g.why || g.trad ? `<details class="why"><summary>근거 보기 · 연구와 요가 경전</summary>
@@ -1336,7 +1336,7 @@
           <li>색인 번호는 Light on Yoga의 항목 번호예요. 도판 번호, 페이지, 난이도와는 별개예요. 내 판본의 페이지나 사진 번호는 직접 확인한 경우에만 메모에 적어 주세요.</li>
           <li>한글 이름은 검색용 음역이라 한국어 번역본의 공식 표기와 다를 수 있어요.</li>
           <li>046 샨무키 무드라와 058 마하 무드라는 무드라로 표시하고 명상 세션으로 따로 세지 않아요. 082와 135는 둘 다 Eka Pada Sirsasana이며 부제와 그림으로 구별해요. 200 샤바사나는 이완 자세로 기록해요.</li>
-          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나, 프라사리타 파도타나사나 Ⅲ·Ⅳ(아쉬탕가 C·D), 발라사나, 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
+          <li>자세 그림은 책 사진이나 삽화가 아니라 새로 만든 AI 일러스트 시안이고, 항목 번호로 연결했어요. 우르드바 하스타사나, 프라사리타 파도타나사나 Ⅲ·Ⅳ(아쉬탕가 C·D), 발라사나, 수카사나, 수리야 나마스카라 A·B는 번호가 없어 따로 넣었어요. 전문가 감수를 거치지 않아 동작을 따라 하는 교본으로 쓸 수 없어요. 먼저 검토할 그림 ${Object.keys(POSE_REVIEW).length}개는 자세 상세에 ‘검토할 그림’과 확인할 점을 표시해요.</li>
           <li>프라나야마의 순서는 책의 번호를 그대로 따라 빠짐없이 옮기되 앱의 말로 풀어 썼고, 뜻·효과·주의는 짧게 줄였어요. 효과는 책이 말하는 것이며 의학적으로 확인된 내용이 아니에요. 음성 안내의 초와 횟수 가운데 책에 없는 것은 앱이 정했어요.</li>
           <li>용어의 뜻도 책의 용어 풀이를 바탕으로 앱이 짧게 다시 쓴 것이에요. 직접 인용이 아니에요.</li>
           <li>‘이해하기’의 네 개념은 앱을 위한 한국어 요약이며 책의 직접 인용이 아니에요.</li>

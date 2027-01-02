@@ -675,12 +675,14 @@ details.why .src1 { margin-bottom: 4px }
 .steps1 small { color: var(--mute) }
 .seath { margin: 22px 0 4px; font-size: 18px }
 .seath + .hint { margin: 0 0 12px }
-.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
+.seats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px }
 .seat { display: grid; gap: 4px; align-content: start; text-align: left; padding: 10px 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: inherit; font: inherit; cursor: pointer }
 .seat .pimg { height: auto; aspect-ratio: 1 }
 .seat b { font-size: 15px }
 .seat span { font-size: 13px; line-height: 1.55; color: var(--ink2) }
-@media (max-width: 700px) { .seats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 700px) { .seats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  /* 다섯 장이라 첫 장은 가로로 넓게 */
+  .seat:first-child { grid-column: 1 / -1; grid-template-columns: 45% 1fr; column-gap: 14px; grid-template-rows: 1fr auto auto 1fr } .seat:first-child .pimg { grid-row: 1 / -1 } .seat:first-child b { grid-row: 2 } .seat:first-child span { grid-row: 3 } }
 details.why > .seats { gap: 8px }
 
 /* 프라나야마 */
