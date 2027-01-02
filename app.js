@@ -777,14 +777,38 @@
      재생 방식은 두 가지: 'web'은 종소리와 같은 소리 장치(Web Audio)로, 'file'은 음악처럼 <audio>로 재생함.
      한쪽이 막히면 다른 쪽으로, 둘 다 막히면 폰 목소리로 넘어감. 소리는 났다고 하는데 안 들리는 일은 앱이 알 수 없어서 ‘안 들려요’ 버튼으로 바꾸게 함 */
   const VC = window.VOICE || { dir: '', keys: [] }, vkeys = new Set(VC.keys), vraw = {};
+  const NV = window.NATURAL_VOICE || {}, nbanks = Object.create(null), hasNatural = Object.keys(NV).length > 0;
+  const naturalMode = () => hasNatural && U.v !== 'pranayama' && !curG().pr;
+  const naturalEntry = t => naturalMode() && NV[MED.sayKey(t)];
   const appV = () => vkeys.size > 0 && TM.vm !== 'phone';
   const canSpeak = () => appV() || voiceOK();
   const wait = (ms, x) => new Promise((ok, no) => setTimeout(() => x ? no(new Error(x)) : ok(), ms));
-  let VO = null, vq = [], vt = 0, vdog = 0, vid = 0, vsrc = null, vplaying = false, vopen = false, vcheck = false;
+  let VO = null, vq = [], vt = 0, vdog = 0, vid = 0, vsrc = null, vplaying = false, vopen = false, vcheck = false, vblob = null;
+  // Release blob URLs only after playback completes or is cancelled; old file URLs remain untouched.
+  function vrevoke() {
+    if (!vblob) return;
+    if (VO) { VO.onplaying = VO.onended = VO.onerror = null; }
+    URL.revokeObjectURL(vblob); vblob = null;
+  }
   const vstat = m => { const el = $('#vstat'); if (el) el.textContent = m; };
   const vurl = t => VC.dir + MED.sayKey(t) + '.mp3';
   // 명상 중에 인터넷이 끊겨도 이어지게 미리 받아 둠
-  const vget = t => { const k = MED.sayKey(t); return vraw[k] = vraw[k] || fetch(vurl(t)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('파일 ' + r.status))).catch(e => { delete vraw[k]; throw e; }); };
+  const vold = t => { const k = MED.sayKey(t); return vraw[k] = vraw[k] || fetch(vurl(t)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('파일 ' + r.status))).catch(e => { delete vraw[k]; throw e; }); };
+  // Each bank consists of whole original MP3 byte streams, not a transcoded audio file.
+  // Use one cached Promise per versioned path, and slice a fresh MP3 ArrayBuffer per key.
+  function vnatural(t) {
+    const e = naturalEntry(t);
+    if (!e) return Promise.reject(new Error('새 안내 음성 없음'));
+    const [file, from, length] = e;
+    if (!/^voice\/f5\/natural-\d+-[0-9a-f]{16}\.bin$/.test(file) || !Number.isSafeInteger(from) || !Number.isSafeInteger(length) || from < 0 || length <= 0) return Promise.reject(new Error('음성 목록 오류'));
+    nbanks[file] = nbanks[file] || fetch(file).then(r => { if (!r.ok) throw new Error('음성 파일 ' + r.status); return r.arrayBuffer(); })
+      .catch(e => { delete nbanks[file]; throw e; });
+    return nbanks[file].then(raw => {
+      if (from + length > raw.byteLength) { delete nbanks[file]; throw new Error('음성 파일 범위 오류'); }
+      return raw.slice(from, from + length);
+    });
+  }
+  const vget = t => naturalEntry(t) ? Promise.race([vnatural(t), wait(3500, '안내 음성 지연')]).catch(() => vold(t)) : vold(t);
   const vprep = () => { if (!TM.voice || !appV()) return; const g = curG(); [MED.SAY.rate, TM.cw ? MED.weekIntro(TM.cw) : '', ...gst(g).map(s => s[1]), ...(g.pr ? curPace(g).ph.map(p => p[3]) : []), TM.cw ? MED.weekAsk(TM.cw) : ''].forEach(t => { if (t && vkeys.has(MED.sayKey(t))) vget(t).catch(() => { /* 재생할 때 다시 받음 */ }); }); };
   /* 아이폰은 손으로 눌러 재생한 <audio>만 나중에 스스로 재생할 수 있어서, 누른 순간 소리 없는 파일을 한 번 틀어 둠 */
   function vunlock() {
@@ -822,7 +846,14 @@
     try {
       const raw = await Promise.race([vget(t), wait(6000, '파일을 받지 못함')]); if (id !== vid) return;
       if (!actx) throw new Error('소리 장치 없음');
-      let b = await new Promise((ok, no) => actx.decodeAudioData(raw.slice(0), ok, no)); if (id !== vid) return;
+      let b;
+      try { b = await new Promise((ok, no) => actx.decodeAudioData(raw.slice(0), ok, no)); }
+      catch (e) {
+        if (!naturalEntry(t) || id !== vid) throw e;
+        const old = await Promise.race([vold(t), wait(3500, '기존 음성 파일 지연')]); if (id !== vid) return;
+        b = await new Promise((ok, no) => actx.decodeAudioData(old.slice(0), ok, no));
+      }
+      if (id !== vid) return;
       b = tempo(b, +TM.ar || 1);
       if (actx.state !== 'running') { await Promise.race([Promise.resolve(actx.resume()).catch(() => {}), wait(700)]); if (id !== vid) return; }
       if (actx.state !== 'running') throw new Error(actx.state);
@@ -831,15 +862,36 @@
       vdog = setTimeout(() => { if (actx.currentTime - c0 < .3) vfall(t, id, again, '소리 장치가 멈춤'); }, 1500);
     } catch (e) { vfall(t, id, again, e && (e.message || e.name)); }
   }
-  function vfile(t, id, again) {
+  // Keep the direct MP3 file path for pranayama, missing keys, and natural-file failures.
+  function vfileOld(t, id, again) {
     try {
-      const v = VO = VO || new Audio(); let on = false;
+      const v = VO = VO || new Audio(); let on = false; v.onerror = null;
       v.onplaying = () => { if (id === vid) { on = true; vopen = true; vstat('읽는 중이에요 (방식 2)'); } };
       v.onended = () => vend(id);
       v.src = vurl(t); v.defaultPlaybackRate = v.playbackRate = +TM.ar || 1; v.preservesPitch = true;
       const p = v.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') vfall(t, id, again, e && e.name); });
       vdog = setTimeout(() => { if (!on) vfall(t, id, again, '재생이 시작되지 않음'); }, 5000);
     } catch (e) { vfall(t, id, again, e && e.name); }
+  }
+  async function vfile(t, id, again) {
+    if (!naturalEntry(t)) return vfileOld(t, id, again);
+    // Reuse the unlocked Audio element (including on iOS). Guard every awaited result.
+    try {
+      const raw = await Promise.race([vnatural(t), wait(3500, '안내 음성 지연')]); if (id !== vid || !vplaying) return;
+      const v = VO = VO || new Audio(); let on = false;
+      vrevoke();
+      const failed = () => { if (id !== vid || !vplaying) return; vcut(); vfileOld(t, vid, again); };
+      vblob = URL.createObjectURL(new Blob([raw], { type:'audio/mpeg' }));
+      v.onplaying = () => { if (id === vid) { on = true; vopen = true; vstat('읽는 중이에요 (AI 음성 · 방식 2)'); } };
+      v.onended = () => { if (id !== vid) return; vrevoke(); vend(id); };
+      v.onerror = failed;
+      v.src = vblob; v.defaultPlaybackRate = v.playbackRate = +TM.ar || 1; v.preservesPitch = true;
+      const p = v.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') failed(); });
+      vdog = setTimeout(() => { if (!on) failed(); }, 5000);
+    } catch (e) {
+      if (id !== vid || !vplaying) return;
+      vrevoke(); vfileOld(t, id, again);
+    }
   }
   function vfall(t, id, again, why) {
     if (id !== vid || !vplaying) return;
@@ -850,7 +902,7 @@
     vstat(`소리를 내지 못했어요 (${why || '오류'})`); sayPhone(rest, vcheck);
   }
   // 지금 나는 소리만 끊음
-  function vcut() { vid++; clearTimeout(vt); clearTimeout(vdog); if (vsrc) { vsrc.onended = null; try { vsrc.stop(); } catch (e) { /* 이미 끝남 */ } vsrc = null; } if (VO && vplaying) VO.pause(); }
+  function vcut() { vid++; clearTimeout(vt); clearTimeout(vdog); if (vsrc) { vsrc.onended = null; try { vsrc.stop(); } catch (e) { /* 이미 끝남 */ } vsrc = null; } if (VO && vplaying) VO.pause(); vrevoke(); }
   function vnext() {
     clearTimeout(vt); clearTimeout(vdog);
     const t = vq.shift(); if (!t) { vplaying = false; vstat(vcheck ? '다 읽었어요. 안 들렸다면 ‘안 들려요’를 눌러 주세요.' : ''); return; }
@@ -914,12 +966,12 @@
   function voiceOpts() {
     const app = appV(), seg = (act, now, os, l) => `<div class="fld"><span class="lb">${l}</span><div class="seg" role="group" aria-label="${l}">${os.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${now === v}">${t}</button>`).join('')}</div></div>`;
     return `<div class="vopts">
-      ${vkeys.size && SP ? seg('tvs', app ? 'app' : 'phone', [['app', '앱 목소리'], ['phone', '폰 목소리']], '목소리') : ''}
+      ${vkeys.size && SP ? seg('tvs', app ? 'app' : 'phone', [['app', naturalMode() ? 'AI 자연 음성' : '앱 목소리'], ['phone', '폰 목소리']], '목소리') : ''}
       ${!app && koVoices.length ? `<div class="fld"><label for="t-vn">폰에 있는 목소리</label><select id="t-vn" data-tf="vn"><option value="-" ${TM.vn === '-' ? 'selected' : ''}>기기 기본 한국어</option>${koVoices.map(v => `<option value="${esc(v.name)}" ${TM.vn !== '-' && koVoice && koVoice.name === v.name ? 'selected' : ''}>${esc(vlabel(v))}</option>`).join('')}</select></div>` : ''}
       ${app ? seg('tva', String(TM.ar), ARATE, '말하는 속도') : seg('tvr', String(TM.vr), VRATE, '말하는 속도')}
       <div class="row vbtns"><button class="btn sm" data-act="tvtest">들어 보기</button>${app ? '<button class="btn sm" data-act="tvway">안 들려요</button>' : ''}</div>
       <p class="small mute" id="vstat" aria-live="polite"></p>
-      <p class="hint">${app ? 'AI가 만든 차분한 중저음 여자 목소리예요. 소리가 안 들리면 볼륨을 올린 뒤 ‘안 들려요’를 눌러 보세요. 다른 방식으로 틀어요.' : '폰 목소리는 무음 모드를 꺼야 들려요. 지안이 목록에 없으면 폰이 웹 앱에 내주지 않는 거예요.'}</p>
+      <p class="hint">${app ? (naturalMode() ? '명상을 위해 AI가 자연스럽게 읽은 한국어 안내 음성이에요. 연결이 어렵거나 재생되지 않으면 기존 안내 음성으로 바꿔요. 소리가 안 들리면 볼륨을 올린 뒤 ‘안 들려요’를 눌러 보세요.' : 'AI가 만든 차분한 중저음 여자 목소리예요. 소리가 안 들리면 볼륨을 올린 뒤 ‘안 들려요’를 눌러 보세요. 다른 방식으로 틀어요.') : '폰 목소리는 무음 모드를 꺼야 들려요. 지안이 목록에 없으면 폰이 웹 앱에 내주지 않는 거예요.'}</p>
     </div>`;
   }
   // 48주 과정에서 고른 연습이면 그 주의 제목·목표·돌아보기 질문을 함께 읽어 줌
